@@ -2,6 +2,11 @@
 
 Neueste zuerst. Die Versionsnummer der App (`?v=…`, siehe `tools/version.js`) steht in den Einstellungen unter „Anzeige-Diagnose“.
 
+## 10.12.2026 – Werkzeuge aktualisiert (Dependabot)
+- PR #1: `actions/checkout` und `actions/setup-node` auf v7 (Tests-Workflow).
+- PR #3: eslint 10.15, globals 17.14, axe-core 4.14, Playwright 1.65.1 (nur Prüfwerkzeuge, die App selbst ist unverändert).
+- Tests auf `main` danach grün; lokal ESLint ohne Befund und 110 von 110 Unit-Prüfungen.
+
 ## 18.11.2026 – Zeitzone: App auch auf Reisen richtig (z. B. Bangkok)
 - **Beobachtung:** Auf einem Gerät außerhalb Deutschlands zeigte die App falsche Hinweise („Preise sind … alt“) und startete bei jedem Öffnen einen neuen Abruf.
 - **Ursache:** Die Daten (Preise, Prognose, Öffnungszeiten) tragen deutsche Wanduhrzeit ohne Zeitzone. Die App verglich sie mit der Uhr des Geräts (in Bangkok 6 Stunden voraus) und hielt frische Daten für alt. Auch Tageszeit-Auswertungen, die Öffnungsprüfung und die Prognose-Linie „jetzt“ rechneten mit der Gerätezeit.
