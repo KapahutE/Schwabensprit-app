@@ -110,13 +110,19 @@ function parseReceipt(raw) {
       out.date = `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`; dateLine = i; break dates;
     }
   }
-  // Uhrzeiten: keine Spannen („Mo-Sa 06:00-22:00“), keine ISO-/TSE-Zeiten (oft UTC); bevorzugt neben dem Datum oder bei „Uhrzeit“
+  // Uhrzeiten: keine Spannen („Mo-Sa 06:00-22:00“), keine Datumsangaben („Zeit: 20.12.26“ ist nicht 20:12 Uhr),
+  // keine ISO-/TSE-Zeiten (oft UTC); bevorzugt neben dem Datum oder bei „Uhrzeit“
+  const DATE = /(?<![\d,.])\d{1,2}[./-]\d{1,2}[./-](?:\d{4}|\d{2})(?![\d,])/;
   const tms = [];
   lines.forEach((l, i) => {
-    const t = l.replace(/\d{1,2}\s?[:.]\s?\d{2}\s*(?:-|–|bis)\s*\d{1,2}\s?[:.]\s?\d{2}/gi, " ");
+    const t = l.replace(/\d{1,2}\s?[:.]\s?\d{2}\s*(?:-|–|bis)\s*\d{1,2}\s?[:.]\s?\d{2}/gi, " ").replace(new RegExp(DATE.source, "g"), " ");
     for (const m of t.matchAll(/(?<![\d,.:T])([01]?\d|2[0-3])\s?:\s?([0-5]\d)(?::[0-5]\d)?(?![\d,])/g))
       tms.push({ i, h: m[1], m: m[2], tse: /\btse\b|signatur|utc|\d{4}-\d{2}-\d{2}t/i.test(l), named: /uhrzeit|\bzeit\b/i.test(l) });
-    if (!tms.some((x) => x.i === i)) { const m = l.match(/(?:uhrzeit|\bzeit)\s*:?\s*([01]?\d|2[0-3])[.:]([0-5]\d)/i); if (m) tms.push({ i, h: m[1], m: m[2], named: true }); }
+    if (tms.some((x) => x.i === i)) return;
+    // Doppelpunkt verlesen („10.12“, „10;12“): nur hinter „Zeit“/„Uhrzeit“ oder direkt hinter dem Datum
+    const m = t.match(/(?:uhrzeit|\bzeit)\s*:?\s*([01]?\d|2[0-3])\s?[.;:]\s?([0-5]\d)(?![\d,.])/i)
+      || l.match(new RegExp(DATE.source + /\s+([01]?\d|2[0-3])\s?[.;]\s?([0-5]\d)(?![\d,.])/.source));
+    if (m) tms.push({ i, h: m[1], m: m[2], named: true });
   });
   const tm = tms.find((x) => x.i === dateLine && !x.tse) || tms.find((x) => x.named && !x.tse) || tms.find((x) => !x.tse) || tms[0];
   if (tm) out.time = `${String(+tm.h).padStart(2, "0")}:${tm.m}`;
@@ -130,6 +136,8 @@ function parseReceipt(raw) {
       out.time ||= `${p2(d.getHours())}:${p2(d.getMinutes())}`;
     }
   }
+  // Uhrzeit in der Zukunft ist falsch gelesen – lieber leer lassen, dann fällt sie beim Prüfen auf
+  if (out.date && out.time && new Date(`${out.date}T${out.time}`) > new Date(now.getTime() + 10 * 60000)) out.time = null;
   return out;
 }
 

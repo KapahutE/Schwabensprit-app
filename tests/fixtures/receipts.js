@@ -124,4 +124,20 @@ Super E10  42,15 l x 1,899 EUR/l  80,04
 Payback Coupon  -2,00
 Zu zahlen EUR 78,04
 01.10.2026 09:00` },
+// Doppelpunkt der Uhrzeit nicht erkannt: früher wurde das Datum „14.10.“ als Uhrzeit 14:10 gelesen
+{ name: "Uhrzeit mit Punkt statt Doppelpunkt", exp: { liters: 41.92, ppl: 1.709, total: 71.64, date: "2026-10-14", time: "10:12" }, text: `
+Freie Tankstelle
+Datum/Zeit: 14.10.26 10.12
+Super E10  41,92 l x 1,709 EUR/l  71,64
+Summe EUR 71,64` },
+{ name: "Uhrzeit mit Semikolon direkt hinter dem Datum", exp: { date: "2026-10-14", time: "10:12" }, text: `
+Freie Tankstelle
+14.10.2026 10;12
+Super E10  41,92 l x 1,709 EUR/l  71,64
+Summe EUR 71,64` },
+{ name: "Uhrzeit unlesbar: lieber leer als Datum", exp: { date: "2026-10-14", time: null }, text: `
+Freie Tankstelle
+Zeit 14.10.2026 1012
+Super E10  41,92 l x 1,709 EUR/l  71,64
+Summe EUR 71,64` },
 ];

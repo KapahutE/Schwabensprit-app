@@ -2,6 +2,13 @@
 
 Neueste zuerst. Die Versionsnummer der App (`?v=…`, siehe `tools/version.js`) steht in den Einstellungen unter „Anzeige-Diagnose“.
 
+## 20.12.2026 – Tankbuch: Datum nicht mehr als Uhrzeit gelesen
+- **Beobachtung:** Die Tankung vom 20.12. stand mit 20:12 Uhr im Tankbuch und zeigte „kein Vergleich“, obwohl die Vergleichsdaten bis zum Abruf um 10:18 Uhr vollständig waren.
+- **Ursache:** Erkennt die Texterkennung den Doppelpunkt der Uhrzeit nicht („10.12“ oder „10;12“), nahm der Belegleser hinter „Zeit“ das Datum „20.12.“ als Uhrzeit 20:12. Für eine Uhrzeit in der Zukunft gibt es keine Vergleichspreise.
+- **Änderung:** `js/belegleser.js`: Datumsangaben zählen nicht mehr als Uhrzeit; eine Uhrzeit mit verlesenem Doppelpunkt wird hinter „Zeit“ oder direkt hinter dem Datum erkannt; eine Uhrzeit in der Zukunft bleibt leer und fällt beim Prüfen auf. `js/tankbuch.js`: Hinweis beim Speichern, wenn Datum und Uhrzeit in der Zukunft liegen; die Vergleichsdatei des laufenden Monats wird nach 10 Minuten neu geladen, damit eine frisch erfasste Tankung ihren Vergleich ohne Neustart der App bekommt.
+- **Tests:** 3 neue Belegprüfungen (113 insgesamt, alle bestanden; mit der alten Fassung schlagen 3 fehl). ESLint ohne Befund. Browser-Tests nicht lokal ausgeführt.
+- **Bestehende Einträge:** werden nicht automatisch geändert – die Uhrzeit im Eintrag von Hand korrigieren.
+
 ## 10.12.2026 – Werkzeuge aktualisiert (Dependabot)
 - PR #1: `actions/checkout` und `actions/setup-node` auf v7 (Tests-Workflow).
 - PR #3: eslint 10.15, globals 17.14, axe-core 4.14, Playwright 1.65.1 (nur Prüfwerkzeuge, die App selbst ist unverändert).

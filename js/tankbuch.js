@@ -64,9 +64,13 @@ async function compareEntry(e) {
   if (e.premium) return { premium: true };          // Premium-Sorten gibt es bei Tankerkönig nicht – kein fairer Vergleich
   const b = regionOf(e);
   if (!b) return { outside: true };
-  const ym = e.date.slice(0, 7), key = `${b.id}/${ym}`;
-  if (!(key in minCache)) minCache[key] = await fetchData(`data/${b.id}/min-${ym}.json`).catch(() => null);
-  const mf = minCache[key], arr = mf?.[e.fuel];
+  const ym = e.date.slice(0, 7), key = `${b.id}/${ym}`, now = new Date();
+  // laufender Monat: Datei höchstens 10 Minuten alt nehmen – sonst bleibt eine frisch erfasste Tankung
+  // bis zum Neustart der App „ohne Vergleich“, obwohl die Daten inzwischen da sind
+  const c = minCache[key], thisMonth = ym === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  if (!c || (thisMonth && now - c.at > 10 * 60000))
+    minCache[key] = { at: now.getTime(), d: await fetchData(`data/${b.id}/min-${ym}.json`).catch(() => c?.d ?? null) };
+  const mf = minCache[key].d, arr = mf?.[e.fuel];
   if (!arr) return { base: b.id, none: true };
   const [y, m, d] = e.date.split("-").map(Number), [hh, mi] = (e.time || "12:00").split(":").map(Number);
   const [sy, sm] = mf.start.slice(0, 7).split("-").map(Number);
@@ -304,6 +308,8 @@ async function saveTb() {
   const warn = [], ord = (x) => x.date + (x.time || "");
   if (e.ppl < 1.2 || e.ppl > 3.2) warn.push(`Preis je Liter ${eurX(e.ppl)} ist ungewöhnlich`);
   if (e.liters > 150) warn.push(`${fmtL(e.liters)} sind sehr viel für eine Tankung`);
+  if (new Date(`${e.date}T${e.time || "00:00"}`) > Date.now() + 10 * 60000)
+    warn.push(`${dDE(e.date)}${e.time ? `, ${e.time} Uhr` : ""} liegt in der Zukunft – Datum oder Uhrzeit vertippt? Dafür gibt es noch keine Vergleichspreise`);
   const dT = e.total - e.liters * e.ppl;   // kleiner ist ok (Rabatt, z. B. Payback-Coupon), aber nicht beliebig
   if (dT > Math.max(0.1, e.total * 0.02) || dT < -Math.max(0.1, e.liters * e.ppl * 0.12)) warn.push("Menge × Preis passt nicht zum Betrag");
   if (e.odo) {
