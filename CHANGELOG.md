@@ -2,6 +2,22 @@
 
 Neueste zuerst. Die Versionsnummer der App (`?v=…`, siehe `tools/version.js`) steht in den Einstellungen unter „Anzeige-Diagnose“.
 
+## 28.12.2026 – Zweite Prüfrunde: Jahreswechsel, Vergleichsregion, Restpunkte
+Eine zweite, unabhängige Prüfung der Korrekturen hat alle Befunde als behoben bestätigt und drei neue gefunden; dazu Restpunkte.
+
+**App**
+- **12-Uhr-Karte an Silvester:** Am 31.12. abends stand „Bis morgen 12 Uhr bleibt es günstig“, obwohl ab 1.1. jederzeit erhöht werden darf. Diese Aussage kommt jetzt nur noch, wenn der nächste Mittag in die Zeit der Regel fällt oder das Muster im neuen Jahr beobachtet ist. Ein Muster aus der Zeit der Regel gilt ab Mitternacht nicht mehr, auch bevor die Auswertung mit dem nächsten Abruf neu läuft (`js/preise.js`).
+- **Spritbüchle:** Wurde die Regeladresse geändert, während die Vergleichsdaten nicht erreichbar waren, blieben die Vergleiche der alten Region für immer. Jetzt werden sie beim nächsten Öffnen neu berechnet. Ohne geladene Gebiete wird nichts als „außerhalb“ gespeichert. Beim Übernehmen einer Sicherung wird `toString` u. ä. nicht mehr als Sorte angenommen (`js/tankbuch.js`).
+
+**Datensammler** (Repository tankpreise)
+- Mindestabstand zwischen Abrufen zählt in echter Zeit (UTC in `state.json`): In der doppelten Stunde am Ende der Sommerzeit liefen sonst Abrufe im Minutentakt durch.
+- Die Prognose endet am nächsten Regelwechsel (1.1.2027 0 Uhr, 6.1.2027 12 Uhr), statt das alte Muster darüber hinaus fortzuschreiben.
+- 10 Sekunden Pause auch vor der ersten Öffnungszeiten-Abfrage nach den Umkreisabfragen.
+- Neuaufbau liest die Rohdaten je Woche nur einmal (141 s → 84 s, Ergebnis identisch: 133 von 133 Dateien) und darf bis zu 60 Minuten laufen.
+- Actions der Weiterleitungsseite auf Commit-Prüfsummen festgelegt; Dependabot prüft die Actions wöchentlich.
+
+**Tests:** ESLint ohne Befund, Unit 137/137 (7 neu; mit der alten Fassung schlagen 4 fehl), Strecke 24/24, Browser iPhone 105/105, Android 106/106, Bangkok 105/105. Datensammler 16/16.
+
 ## 28.12.2026 – Befunde der Code-Prüfung behoben (App und Datensammler)
 **App**
 - **E-Modus blieb „beschäftigt“:** Umkreis und Strecke teilten sich einen Zähler. Startete die Strecke, während die Ladestationen im Umkreis noch luden, lud der E-Modus bis zum Neustart nicht mehr. Jetzt eigene Zähler; ein Neuladen während des Ladens wird danach nachgeholt (`js/strom.js`).

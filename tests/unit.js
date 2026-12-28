@@ -325,6 +325,18 @@ const fs = require("fs"), path = require("path"), vm = require("vm"), { spawnSyn
       check("12-Uhr-Regel: ab Januar 2027 zählen alte Dezember-Daten nicht mehr", ctx.noonInfo({}, ["a"], "e5") === null && /entfallen/.test(ctx.noonLaw()));
       evs = evs.concat(Array.from({ length: 12 }, (_, i) => ev(2027, 0, 1 + i % 3)));
       check("12-Uhr-Regel: erhöhen die Tankstellen im Januar weiter mittags, wird das Muster gezeigt", !!ctx.noonInfo({}, ["a"], "e5"));
+      // „Wann tanka?“ am Jahreswechsel (Befund der zweiten Prüfung): am 31.12. abends kein „bis morgen 12 Uhr günstig“,
+      // und ein Muster aus der Zeit der Regel gilt nach Mitternacht nicht mehr, auch bevor die Auswertung neu läuft
+      vm.runInContext(between("preise.js", "function whenHead(", "// ---- Tank-Rat") + "\n;this.whenHead = whenHead; this.setNoon = (c) => { noonCtx = c; };", ctx);
+      Object.assign(ctx, { say: (a, b) => b, hm: (d) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`, fmtNum: (v, d = 1) => v.toFixed(d),
+        NEED: () => 40, SW: () => false, eur2: (v) => v.toFixed(2), eurA: (v) => v.toFixed(3), eurX: (v) => v.toFixed(3), esc: String, ct: (v) => v, SPARK: "", CLOCK: "" });
+      const head = (t, ctxN) => { now = t.getTime(); ctx.setNoon(ctxN); const h = ctx.whenHead(null, {}); return h ? h.html : ""; };
+      const old = { info: { share: 0.9, avgUp: 0.05, post: false }, recover: 17 }, neu = { info: { share: 0.9, avgUp: 0.05, post: true }, recover: 17 };
+      check("Wann tanka: am 30.12. abends „bis morgen 12 Uhr günstig“", /Bis morgen 12 Uhr/.test(head(new Date(2026, 11, 30, 20), old)));
+      check("Wann tanka: am 31.12. abends nicht mehr (ab 1.1. darf jederzeit erhöht werden)", !/morgen 12 Uhr/.test(head(new Date(2026, 11, 31, 20), old)));
+      check("Wann tanka: am 31.12. vormittags noch Countdown bis 12 Uhr", /bis zur Preiserhöhung/.test(head(new Date(2026, 11, 31, 9), old)));
+      check("Wann tanka: am 1.1. kein Countdown aus dem alten Muster", !/Preiserhöhung|12 Uhr/.test(head(new Date(2027, 0, 1, 9), old)));
+      check("Wann tanka: im Januar beobachtetes Muster wird gezeigt", /bis zur Preiserhöhung/.test(head(new Date(2027, 0, 5, 9), neu)) && /Bis morgen 12 Uhr/.test(head(new Date(2027, 0, 5, 20), neu)));
     }
     // Spritbüchle: Sicherung prüfen; ohne Netz bleibt ein vorhandener Vergleich erhalten
     {
@@ -333,11 +345,11 @@ const fs = require("fs"), path = require("path"), vm = require("vm"), { spawnSyn
       const el = () => new Proxy({}, { get: (t, k) => k === "addEventListener" ? () => {} : (t[k] ?? el()), set: (t, k, v) => (t[k] = v, true) });
       const ctx = vm.createContext({ console, Date, Math, JSON, Number, String, isNaN, $: () => el(), document: { addEventListener() {} }, navigator: {}, indexedDB: {}, store: { get: (k, d) => k === "homeBase" ? "F" : d },
         bases: B, fmtNum: (v, d = 2) => v.toFixed(d), FUELS: { e5: "Super E5", e10: "Super E10", diesel: "Diesel" }, homeAddr: () => null, distKm: () => 1, fetchData: (...a) => fetchData(...a) });
-      vm.runInContext(src("tankbuch.js") + "\n;this.tbSanitize = tbSanitize; this.compareEntry = compareEntry;", ctx);
+      vm.runInContext(src("tankbuch.js") + "\n;this.tbSanitize = tbSanitize; this.compareEntry = compareEntry; this.tbRecompute = tbRecompute;", ctx);
       const S = ctx.tbSanitize;
       const e = S({ id: "x1", date: "2026-12-01", time: "12:05", fuel: "e5", liters: "40,5", ppl: "1.799", total: "72,86", odo: "", full: true, note: 5, photo: "data:…", evil: "<script>", cmp: { base: "F", min: 1.759, avg: 1.82, cheapest: "Aral" } });
       check("Sicherung: Zahlen als Text werden Zahlen, fremde Felder und Foto fallen weg", e && e.liters === 40.5 && e.ppl === 1.799 && e.total === 72.86 && e.odo === null && e.note === "5" && !("photo" in e) && !("evil" in e) && e.cmp.min === 1.759, e);
-      check("Sicherung: ungültige Einträge werden abgelehnt", [{ id: "a", date: "1.12.2026", fuel: "e5", liters: 40, ppl: 1.8 }, { id: "b", date: "2026-12-01", fuel: "lpg", liters: 40, ppl: 1.8 }, { id: "c", date: "2026-12-01", fuel: "e5", liters: "viel", ppl: 1.8 }, null, "x"].every((x) => S(x) === null));
+      check("Sicherung: ungültige Einträge werden abgelehnt", [{ id: "a", date: "1.12.2026", fuel: "e5", liters: 40, ppl: 1.8 }, { id: "b", date: "2026-12-01", fuel: "lpg", liters: 40, ppl: 1.8 }, { id: "p", date: "2026-12-01", fuel: "toString", liters: 40, ppl: 1.8 }, { id: "c", date: "2026-12-01", fuel: "e5", liters: "viel", ppl: 1.8 }, null, "x"].every((x) => S(x) === null));
       check("Sicherung: unplausibler Vergleich wird verworfen (wird neu berechnet)", S({ id: "d", date: "2026-12-01", fuel: "e5", liters: 40, ppl: 1.8, cmp: { min: "x" } }).cmp === null);
       const t = { id: "y", date: "2026-11-05", time: "09:00", fuel: "e5", liters: 40, ppl: 1.8, station: null };
       let rej = null; try { await ctx.compareEntry(t); } catch (x) { rej = x; }
@@ -345,6 +357,12 @@ const fs = require("fs"), path = require("path"), vm = require("vm"), { spawnSyn
       fetchData = async () => { throw new Error("GitHub 404"); };
       const c404 = await ctx.compareEntry({ ...t, date: "2026-08-05" });
       check("Vergleich: Monatsdatei gibt es nicht (404) → „kein Vergleich“", c404 && c404.none === true, c404);
+      // Regeladresse gewechselt, während die Daten nicht erreichbar waren: alter Vergleich gilt als veraltet
+      vm.runInContext("this.cmpStale = cmpStale;", ctx);
+      const st = (cmp) => ctx.cmpStale({ ...t, cmp });
+      check("Vergleich: andere Region als heute → neu berechnen", st({ base: "H", min: 1.7, avg: 1.8 }) && !st({ base: "F", min: 1.7, avg: 1.8 }) && !st({ premium: true }) && st({ outside: true }));
+      ctx.bases.length = 0;
+      check("Vergleich: ohne geladene Gebiete nichts als veraltet werten", !st({ base: "H", min: 1.7, avg: 1.8 }) && await ctx.tbRecompute(false) === 0);
     }
     done("Unit-Tests");
   })().catch((e) => { check("Unit-Tests: asynchrone Prüfungen", false, e.stack); done("Unit-Tests"); });

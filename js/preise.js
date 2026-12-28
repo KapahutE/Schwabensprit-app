@@ -297,12 +297,16 @@ function noonInfo(chg, ids, f) {
     a.setHours(12, 0, 0, 0); b.setHours(13, 0, 0, 0);
     if (from < b && to >= a) jumps.push(e.d);
   }
-  return ups >= 10 && jumps.length / ups >= 0.8 ? { share: jumps.length / ups, avgUp: mean(jumps) } : null;
+  // post: nur aus Daten nach dem Ende der Regel (dann ist das Muster nur beobachtet)
+  return ups >= 10 && jumps.length / ups >= 0.8 ? { share: jumps.length / ups, avgUp: mean(jumps), post: since === NOON_END } : null;
 }
+// 12-Uhr-Muster, das jetzt gilt: eines aus der Zeit der Regel zählt ab dem 1.1.2027 nicht mehr (auch wenn die
+// Auswertung erst mit dem nächsten Abruf neu läuft)
+const noonNow = () => noonCtx && (noonCtx.info.post || deNow() < NOON_END) ? noonCtx : null;
 // Zwischen 12 und 13:30 Uhr mit Daten von vor/um 12 Uhr: Die Tankstellen erhöhen gerade, die angezeigten
 // Preise (und alles, was darauf aufbaut) können schon überholt sein
 function noonStale() {
-  if (!noonCtx || !view?.updated || view.live) return false;
+  if (!noonNow() || !view?.updated || view.live) return false;
   const now = new Date(deNow()), noon = new Date(now), u = new Date(wallOf(view.updated));
   noon.setHours(12, 0, 0, 0);
   return now >= noon && now < noon.getTime() + 90 * 60000 && u < noon.getTime() + 25 * 60000 && u > noon.getTime() - 3 * 36e5;
@@ -321,7 +325,7 @@ const noonLaw = () => deNow() < NOON_END
 // Die Überschrift sagt, was zu tun ist; darunter die Fakten (Tageszeit-Streifen, Prognose zum Aufklappen).
 let anaSum = null, moreOpen = false, whenHour = -1;
 function whenHead(sum, P) {
-  const N = noonCtx, stale = noonStale(), now = new Date(deNow()), mins = now.getHours() * 60 + now.getMinutes();
+  const N = noonNow(), stale = noonStale(), now = new Date(deNow()), mins = now.getHours() * 60 + now.getMinutes();
   const noon12 = new Date(now); noon12.setHours(12, 0, 0, 0);
   const at = (t) => hm(new Date(t)), where = (o) => `${esc(o.s.brand)}, ${esc(o.s.place)}`;
   const best = P.ok ? say(`geg ${at(P.bt)} Uhr: ≈ ${eurA(P.bo.v)} bei ${where(P.bo)}`, `gegen ${at(P.bt)} Uhr: ≈ ${eurA(P.bo.v)} bei ${where(P.bo)}`) : "";
@@ -381,7 +385,8 @@ function whenHead(sum, P) {
     sub = say(`Geg ${at(P.bt)} Uhr wird's voraussichtlich <b>${fmtNum(P.gain * 100, 1)} ct billiger</b>: ≈ ${eurA(P.bo.v)} bei ${where(P.bo)}. Also bloß net hudla!`,
       `Gegen ${at(P.bt)} Uhr ca. <b>${fmtNum(P.gain * 100, 1)} ct günstiger</b>: ≈ ${eurA(P.bo.v)} bei ${where(P.bo)}.`);
     go = P.bo.s;
-  } else if (N) {
+  } else if (N && (N.info.post || noon12.getTime() + 864e5 < NOON_END)) {
+    // am 31.12. abends nicht: Ab 1.1. darf wieder jederzeit erhöht werden
     title = say("Bis morga 12 Uhr bleibt's billig", "Bis morgen 12 Uhr bleibt es günstig");
     sub = say(`Nauf goht's erscht wieder morga um 12 Uhr (im Schnitt +${up} ct). Bis dahin ka mr in Ruh tanka.`,
       `Erhöht wird erst wieder morgen um 12 Uhr (im Schnitt +${up} ct). Bis dahin kann man in Ruhe tanken.`);
@@ -415,7 +420,7 @@ function tankrat(P) {
   let txt = "";
   if (x) {
     const range = Math.round(RANGE()), fill = NEED(), L = fmtNum(fill, 0);
-    const noonUp = noonCtx && new Date(deNow()).getHours() < 12 && !noonStale() ? noonCtx.info.avgUp : 0;
+    const noonUp = noonNow() && new Date(deNow()).getHours() < 12 && !noonStale() ? noonNow().info.avgUp : 0;
     if (range < 100) txt = say(`⚠ Reichweite bloß ≈ ${range} km – etz tanka, net uff en günstigera Preis warta.`, `⚠ Reichweite nur ≈ ${range} km – jetzt tanken, nicht auf einen günstigeren Preis warten.`);
     else if (P?.ok && P.wait) txt = say(`Reichweite ≈ ${range} km – du kasch warta: geg ${hm(new Date(P.bt))} Uhr ≈ ${eur2(P.gain * fill)} billiger (${L} l).`, `Reichweite ≈ ${range} km – du kannst warten: gegen ${hm(new Date(P.bt))} Uhr ≈ ${eur2(P.gain * fill)} günstiger (${L} l).`);
     else if (noonUp > 0.002) txt = say(`Reichweite ≈ ${range} km – vor 12 Uhr tanka spart ≈ ${eur2(noonUp * fill)} (${L} l).`, `Reichweite ≈ ${range} km – vor 12 Uhr tanken spart ≈ ${eur2(noonUp * fill)} (${L} l).`);
@@ -446,7 +451,7 @@ function renderWhen(headOnly = false) {
   const fcRow = P.ok ? `<div class="wfact"><b>${say("Prognose für de nächschde 12 Stond", "Prognose für die nächsten 12 Stunden")}</b>${fcChart(P)}</div>`
     : P.fc?.ok ? `<p class="small wfact">📈 ${say("Für de nächschde Stond gibt's grad koi Prognose – se kommt mit em nägschda Abruf wieder.", "Für die nächsten Stunden liegt gerade keine Prognose vor – sie kommt mit dem nächsten Abruf wieder.")}</p>`
     : P.fc ? `<p class="small wfact">📈 <b>${say("D'Preisprognose lernt no", "Preisprognose lernt noch")}.</b> ${fcLearning(P.fc)}</p>` : "";
-  const law = noonCtx ? `<p class="small" style="margin:12px 0 0">${noonLaw()} Beobachtet: ${fmtNum(noonCtx.info.share * 100, 0)} % aller Preiserhöhungen der letzten Tage lagen zwischen 12 und 13 Uhr.</p>` : "";
+  const law = noonNow() ? `<p class="small" style="margin:12px 0 0">${noonLaw()} Beobachtet: ${fmtNum(noonNow().info.share * 100, 0)} % aller Preiserhöhungen der letzten Tage lagen zwischen 12 und 13 Uhr.</p>` : "";
   if (!head && !tipRow && !fcRow) { el.innerHTML = ""; return; }
   const TR = tankrat(P);
   // sichtbar: Überschrift mit einem Satz (und das Ergebnis des Tank-Rats, wenn ein Füllstand gewählt ist); alles Weitere unter „Mehr“

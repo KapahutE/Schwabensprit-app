@@ -100,6 +100,9 @@ const verdictOf = (e) => {
   return { diff, best: diff <= 0.0005, beat: diff < -0.0005, vsAvg: (c.avg - e.ppl) * e.liters };
 };
 const cmpNote = (e) => e.cmp?.premium ? "Premium" : e.cmp?.outside ? "außerhalb" : e.cmp?.none ? "kein Vergleich" : "";
+// Vergleich gehört zu einer anderen Region als heute (Regeladresse gewechselt, während die Daten nicht erreichbar waren)
+// (nur mit geladenen Gebieten – ohne sie wäre jede Tankung scheinbar „außerhalb“)
+const cmpStale = (e) => bases.length > 0 && !!e.cmp && !e.cmp.premium && (e.cmp.outside ? !!regionOf(e) : e.cmp.base !== regionOf(e)?.id);
 // 6: Vergleiche neu berechnen (Regeladresse gewechselt, oder inzwischen Daten vorhanden)
 let tbRecBusy = null;
 const tbSig = (e) => JSON.stringify([e.date, e.time, e.fuel, e.ppl, e.premium, e.station?.lat, e.station?.lng]);
@@ -107,9 +110,10 @@ async function tbRecompute(all) {
   if (tbRecBusy) return tbRecBusy.then(() => all ? tbRecompute(all) : 0);
   tbRecBusy = (async () => {
     if (!tbLoaded) await tbLoad();
+    if (!bases.length) return 0;            // Gebiete noch nicht geladen: nichts als „außerhalb“ abspeichern
     let n = 0;
     for (const e of [...tbEntries]) {
-      if (!all && e.cmp && !e.cmp.none) continue;
+      if (!all && e.cmp && !e.cmp.none && !cmpStale(e)) continue;
       const c = await compareEntry(e).catch(() => undefined);
       if (c === undefined || JSON.stringify(c) === JSON.stringify(e.cmp)) continue;   // nicht erreichbar: alten Vergleich behalten
       const sig = tbSig(e);
@@ -410,7 +414,7 @@ function tbSanitize(e) {
   const str = (v, max) => typeof v === "string" ? v.slice(0, max) : v == null ? "" : String(v).slice(0, max);
   const date = str(e.date, 10), time = str(e.time, 5), liters = n(e.liters), ppl = n(e.ppl);
   if (!e.id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date)) || (time && !/^\d{2}:\d{2}$/.test(time))) return null;
-  if (!(e.fuel in FUELS) || !(liters > 0) || !(ppl > 0)) return null;
+  if (typeof e.fuel !== "string" || !Object.hasOwn(FUELS, e.fuel) || !(liters > 0) || !(ppl > 0)) return null;
   const total = n(e.total), odo = n(e.odo), s = e.station;
   const station = s && typeof s === "object" && s.id ? { id: str(s.id, 80), label: str(s.label, 120), lat: n(s.lat), lng: n(s.lng) } : null;
   const c = e.cmp && typeof e.cmp === "object" ? e.cmp : null;
@@ -447,7 +451,7 @@ $("#tbImport").addEventListener("change", async (ev) => {
   } catch (err) { toast("Übernehmen nicht vollständig möglich: " + err.message, 6000); }
   await tbLoad(); renderTankbuch();
   toast(`${added} neu${replaced ? `, ${replaced} überschrieben` : ""}${skipped ? ` · ${skipped} ungültige übersprungen` : ""} ✓`, 5000);
-  if (list.some((e) => !e.cmp)) tbRecompute(false);
+  if (list.some((e) => !e.cmp || cmpStale(e))) tbRecompute(false);
 });
 $("#tbFile").addEventListener("change", (ev) => { const f = ev.target.files[0]; ev.target.value = ""; if (f) openTbForm(null, f); });
 $("#tbForm").addEventListener("submit", (e) => e.preventDefault());   // Eingabetaste schließt das Formular nicht
