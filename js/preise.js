@@ -282,12 +282,15 @@ function preiseHtml() {
 const FOOT = () => `<p class="foot">Schwabensprit${say(" – mir kennet älles, au billig tanka", "")} · Daten: <a href="https://www.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> / MTS-K (CC BY 4.0)</p>`;
 
 // ---- 12-Uhr-Regel: Erhöhungen gibt es (fast) nur um 12 Uhr – erkannt aus den beobachteten Änderungen
+// Das Kraftstoffpreisanpassungsgesetz tritt mit Ablauf des 31.12.2026 außer Kraft. Ab dann zählen nur Änderungen aus der Zeit danach:
+// Die Karte erscheint nur noch, wenn die Tankstellen von sich aus weiter mittags erhöhen – nicht mehr aus Gewohnheit der alten Daten.
+const NOON_END = new Date(2027, 0, 1).getTime();   // Berliner Wanduhrzeit wie deNow()
 let noonCtx = null;
 function noonInfo(chg, ids, f) {
   let ups = 0;
-  const jumps = [];
+  const jumps = [], since = deNow() >= NOON_END ? NOON_END : -Infinity;
   for (const id of ids) for (const e of stationEvents(chg, id, f)) {
-    if (e.d <= 0) continue;
+    if (e.d <= 0 || (e.to || e.t) < since) continue;
     ups++;
     // Zeitraum der Erhöhung überschneidet 12–13 Uhr (manche Tankstellen erhöhen erst ein paar Minuten nach 12)
     const to = e.to || e.t, from = e.from || e.t, a = new Date(to), b = new Date(to);
@@ -308,9 +311,11 @@ const dur = (min) => {
   const h = Math.floor(min / 60), m = min % 60;
   return SW() ? [h ? `${h} Stond` : "", m || !h ? `${m} Minuta` : ""].filter(Boolean).join(" ") : [h ? `${h} Std.` : "", m || !h ? `${m} Min.` : ""].filter(Boolean).join(" ");
 };
-// Rechtsgrundlage: § 2 Abs. 1 Kraftstoffpreisanpassungsgesetz (KPAnG), BGBl. 2026 I Nr. 82, in Kraft seit 1.4.2026.
+// Rechtsgrundlage: § 2 Abs. 1 Kraftstoffpreisanpassungsgesetz (KPAnG), BGBl. 2026 I Nr. 82, in Kraft vom 1.4. bis 31.12.2026.
 // Die Karte erscheint nur, solange die Daten die Regel zeigen – fällt sie weg, verschwindet sie von selbst.
-const NOON_LAW = "Gesetzlich (§ 2 Kraftstoffpreisanpassungsgesetz, seit 1.4.2026): Erhöhen nur einmal täglich um 12 Uhr, senken jederzeit.";
+const noonLaw = () => deNow() < NOON_END
+  ? "Gesetzlich (§ 2 Kraftstoffpreisanpassungsgesetz, bis 31.12.2026): Erhöhen nur einmal täglich um 12 Uhr, senken jederzeit."
+  : "Die 12-Uhr-Regel ist zum 1.1.2027 entfallen, Tankstellen dürfen wieder jederzeit erhöhen – das Muster ist nur beobachtet.";
 
 // ---- „Wann tanka?“: 12-Uhr-Regel, beste Tankzeit und Prognose als eine Empfehlung.
 // Die Überschrift sagt, was zu tun ist; darunter die Fakten (Tageszeit-Streifen, Prognose zum Aufklappen).
@@ -441,7 +446,7 @@ function renderWhen(headOnly = false) {
   const fcRow = P.ok ? `<div class="wfact"><b>${say("Prognose für de nächschde 12 Stond", "Prognose für die nächsten 12 Stunden")}</b>${fcChart(P)}</div>`
     : P.fc?.ok ? `<p class="small wfact">📈 ${say("Für de nächschde Stond gibt's grad koi Prognose – se kommt mit em nägschda Abruf wieder.", "Für die nächsten Stunden liegt gerade keine Prognose vor – sie kommt mit dem nächsten Abruf wieder.")}</p>`
     : P.fc ? `<p class="small wfact">📈 <b>${say("D'Preisprognose lernt no", "Preisprognose lernt noch")}.</b> ${fcLearning(P.fc)}</p>` : "";
-  const law = noonCtx ? `<p class="small" style="margin:12px 0 0">${NOON_LAW} Beobachtet: ${fmtNum(noonCtx.info.share * 100, 0)} % aller Preiserhöhungen der letzten Tage lagen zwischen 12 und 13 Uhr.</p>` : "";
+  const law = noonCtx ? `<p class="small" style="margin:12px 0 0">${noonLaw()} Beobachtet: ${fmtNum(noonCtx.info.share * 100, 0)} % aller Preiserhöhungen der letzten Tage lagen zwischen 12 und 13 Uhr.</p>` : "";
   if (!head && !tipRow && !fcRow) { el.innerHTML = ""; return; }
   const TR = tankrat(P);
   // sichtbar: Überschrift mit einem Satz (und das Ergebnis des Tank-Rats, wenn ein Füllstand gewählt ist); alles Weitere unter „Mehr“
@@ -542,7 +547,7 @@ async function renderDetail() {
       <div class="stats">
         <div class="card stat"><span class="eyebrow">Ø Preis hier</span><span class="v">${eur(avg)}</span>${pill(avg - regMean, `${ct(avg - regMean)} ggü. Ø`)}</div>
         <div class="card stat"><span class="eyebrow">Tiefstpreis</span><span class="v">${eurX(lo)}</span><span class="sub">${esc(fmtTime(new Date(loAt)))}</span></div>
-        <div class="card stat"><span class="eyebrow">Höchstpreis</span><span class="v">${eurX(hi)}</span><span class="sub">${hi - lo < 0.0005 ? "Preis unverändert" : "Spanne " + ct(hi - lo).replace("+", "")}</span></div>
+        <div class="card stat"><span class="eyebrow">Teuerster Preis</span><span class="v">${eurX(hi)}</span><span class="sub">${hi - lo < 0.0005 ? "Preis unverändert" : "Spanne " + ct(hi - lo).replace("+", "")}</span></div>
         <div class="card stat"><span class="eyebrow">Günstigste Zeit</span><span class="v">${bestH != null && Object.keys(days).length > 1 ? `${bestH}–${bestH + 1} Uhr` : "–"}</span><span class="sub">${nChg} Preisänderungen</span></div>
       </div>
       <div class="card chartcard"><div class="t">Preisverlauf</div><div class="s">${esc(s.brand)} im Vergleich zum Ø im Umkreis</div>

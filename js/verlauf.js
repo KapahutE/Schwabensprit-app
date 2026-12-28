@@ -11,7 +11,7 @@ function analyse(hist, ids, f) {
   const fullDays = Object.values(perDay).some((n) => n >= 20), full = (i) => !fullDays || perDay[dayK[i]] >= 20;
   const st = ids.map((id) => [id, hist.stations[id]?.[f]]).filter(([, a]) => a && a.some((v) => v != null));
   if (!st.length) return null;
-  const all = [], perTs = ts.map(() => []), byHour = {}, byWd = {}, ranking = [];
+  const all = [], perTs = ts.map(() => []), byHour = {}, byHourAny = {}, byWd = {}, ranking = [];
   let lo = null, hi = null;
   for (const [id, arr] of st) {
     const vals = arr.map((v) => v == null ? null : v / 1000);
@@ -24,12 +24,14 @@ function analyse(hist, ids, f) {
       if (v == null) return;
       all.push(v); perTs[i].push(v);
       if (full(i)) (byHour[hr[i]] ||= []).push(v - dm[dayK[i]]);
+      (byHourAny[hr[i]] ||= []).push(v - dm[dayK[i]]);
       (byWd[wd[i]] ||= []).push(v - sm);
       if (!lo || v < lo.v) lo = { v, id, t: ts[i] };
       if (!hi || v > hi.v) hi = { v, id, t: ts[i] };
     });
   }
-  const hourAvg = Object.fromEntries(Object.entries(byHour).map(([h, a]) => [h, mean(a)]));
+  // Haben die gewählten Tankstellen nur an angebrochenen Tagen Werte, eben diese nehmen (sonst gäbe es gar kein Stundenprofil)
+  const hourAvg = Object.fromEntries(Object.entries(Object.keys(byHour).length ? byHour : byHourAny).map(([h, a]) => [h, mean(a)]));
   const hours = Object.keys(hourAvg).map(Number);
   const wdAvg = Object.fromEntries(Object.entries(byWd).map(([d, a]) => [d, mean(a)]));
   const wds = Object.keys(wdAvg).map(Number);

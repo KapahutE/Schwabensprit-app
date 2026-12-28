@@ -256,4 +256,96 @@ const fs = require("fs"), path = require("path"), vm = require("vm"), { spawnSyn
   if (oldTZ === undefined) delete process.env.TZ; else process.env.TZ = oldTZ;
 }
 
-done("Unit-Tests");
+// ---- Befunde der Code-Prüfung (Dezember 2026): E-Modus-Ladezustand, GitHub-Limit, Auswertung, 12-Uhr-Regel, Spritbüchle
+{
+  const src = (f) => fs.readFileSync(path.join(ROOT, "js", f), "utf8");
+  const between = (f, a, b) => { const t = src(f), i = t.indexOf(a), j = t.indexOf(b, i + a.length); if (i < 0 || j < 0) throw new Error(`${f}: ${a} … ${b} nicht gefunden`); return t.slice(i, j); };
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  (async () => {
+    // E-Modus: Umkreis-Laden bleibt nach Wechsel zur Strecke (resetRoute) nicht für immer „beschäftigt“, ein Neuladen während des Ladens wird nachgeholt
+    {
+      let calls = 0, gate = null;
+      const loc = () => ({ ok: true, json: async () => ({ items: [], total_count: 0, next_offset: null }) });
+      const fetchT = async (url) => { if (url.includes("/tariffs")) throw new Error("offline"); calls++; if (gate) { await gate.p; } return loc(); };
+      const ctx = sandbox([], { Date, fetchT, endpoints: async () => ({ evApi: "https://ev.test" }) });
+      vm.runInContext(`const distKm = () => 1; const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; const median = () => null; const tidy = (t) => String(t || "");
+        const kv = { get: async () => undefined, set: async () => {} }; let evMode = true, radius = 10, fuel = "e5", view = null; const center = () => ({ lat: 48.69, lng: 9.14 }); const toast = () => {};
+        const FUELS = { e5: "Super E5" }; const L = null; const loadLeaflet = null; const TILES = []; const ROAD = 1.3;`, ctx);
+      for (const f of ["ladekarte.js", "strom.js"]) vm.runInContext(src(f).replace(/^const (Strom|Karte) = /m, "globalThis.$1 = "), ctx, { filename: f });
+      ctx.$ = (sel) => sel === "#evBody" || sel === "#stand" ? null : { addEventListener() {} };
+      const St = ctx.Strom, S = St.S;
+      const open = () => { let r; gate = { p: new Promise((x) => (r = x)) }; gate.r = r; };
+      open(); const p1 = St.load(true); await tick();
+      check("E-Modus: Umkreis lädt (beschäftigt)", S.busy === true && calls === 1, { busy: S.busy, calls });
+      St.resetRoute();                     // Wechsel zur Strecke / neue Strecke verwirft die laufende Antwort
+      const g = gate; gate = null; g.r(); await p1; await tick();
+      check("E-Modus: nach Wechsel zur Strecke nicht mehr „beschäftigt“", S.busy === false);
+      await St.load(true); await tick();
+      check("E-Modus: Neuladen danach startet wieder eine Anfrage", calls === 2, calls);
+      open(); const p2 = St.load(true); await tick(); St.load(true);   // während des Ladens erneut angestoßen
+      const g2 = gate; gate = null; g2.r(); await p2; for (let i = 0; i < 5; i++) await tick();
+      check("E-Modus: Neuladen während des Ladens wird danach nachgeholt", calls === 4 && S.busy === false, { calls, busy: S.busy });
+    }
+    // GitHub-Abruflimit ist kein „Schlüssel ungültig“
+    {
+      const hdr = (h) => ({ get: (k) => h[k.toLowerCase()] ?? null, has: (k) => k.toLowerCase() in h });
+      let resp;
+      const ctx = vm.createContext({ Date, Math, Object, Error, Set, String, fetchT: async () => resp, store: { set() {} }, token: () => "t", repo: () => "o/r" });
+      vm.runInContext(`let dataMode = "api", dataRef = "app-daten";\n` + between("grund.js", "async function fetchDataNet", "async function loadBases") + "\n;this.f = fetchDataNet;", ctx);
+      const err = async () => { try { await ctx.f("data/bases.json"); return null; } catch (e) { return e; } };
+      resp = { ok: false, status: 403, headers: hdr({ "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 600) }) };
+      let e = await err(); check("GitHub-Limit (403, Kontingent leer): kein Einrichtungsfehler, Hinweis mit Wartezeit", e && !e.setup && e.limited && /Abruflimit.*1\d Min/.test(e.message), e?.message);
+      resp = { ok: false, status: 429, headers: hdr({ "retry-after": "60" }) };
+      e = await err(); check("GitHub-Limit (429): kein Einrichtungsfehler", e && !e.setup && e.limited);
+      resp = { ok: false, status: 401, headers: hdr({}) };
+      e = await err(); check("Falscher Schlüssel (401): weiterhin Einrichtungsfehler", e && e.setup === true);
+      resp = { ok: false, status: 403, headers: hdr({ "x-ratelimit-remaining": "4999" }) };
+      e = await err(); check("Kein Leserecht (403 mit Kontingent): Einrichtungsfehler", e && e.setup === true);
+    }
+    // Auswertung: gewählte Tankstellen nur an angebrochenen Tagen → kein Absturz, Stundenprofil aus diesen Tagen
+    {
+      const ctx = vm.createContext({ Date, Math, Object, Number, Set, Map, mean: (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null });
+      vm.runInContext(between("verlauf.js", "function analyse(", "// Preisänderungen") + "\n;this.analyse = analyse;", ctx);
+      const ts = [], A = [], B = [];
+      for (let h = 0; h < 24; h++) { ts.push(new Date(2026, 11, 1, h).toISOString()); A.push(null); B.push(1700 + h); }   // 1.12.: voller Tag, nur B
+      for (let h = 8; h < 11; h++) { ts.push(new Date(2026, 11, 2, h).toISOString()); A.push(1750 + h); B.push(1720); }  // 2.12.: angebrochen
+      const hist = { ts, stations: { A: { e5: A }, B: { e5: B } } };
+      let r = null, err = null; try { r = ctx.analyse(hist, ["A"], "e5"); } catch (e) { err = e.message; }
+      check("Auswertung: nur Werte an angebrochenen Tagen → kein Absturz, beste Stunde vorhanden", !err && r && r.bestHour != null, err || r);
+    }
+    // 12-Uhr-Regel: ab 1.1.2027 zählen nur Änderungen danach, der Gesetzestext ändert sich
+    {
+      let now = new Date(2026, 11, 30, 10).getTime(), evs = [];
+      const ctx = vm.createContext({ Date, Math, deNow: () => now, stationEvents: () => evs, mean: (a) => a.reduce((x, y) => x + y, 0) / a.length, view: null });
+      vm.runInContext(between("preise.js", "const NOON_END", "let anaSum = null") + "\n;this.noonInfo = noonInfo; this.noonLaw = noonLaw;", ctx);
+      const ev = (y, m, d) => ({ d: 0.05, t: new Date(y, m, d, 12, 10), from: new Date(y, m, d, 12, 3), to: new Date(y, m, d, 12, 18) });
+      evs = Array.from({ length: 12 }, (_, i) => ev(2026, 11, 18 + i % 12));
+      check("12-Uhr-Regel: im Dezember 2026 erkannt, Text „bis 31.12.2026“", ctx.noonInfo({}, ["a"], "e5") && /bis 31\.12\.2026/.test(ctx.noonLaw()));
+      now = new Date(2027, 0, 3, 10).getTime();
+      check("12-Uhr-Regel: ab Januar 2027 zählen alte Dezember-Daten nicht mehr", ctx.noonInfo({}, ["a"], "e5") === null && /entfallen/.test(ctx.noonLaw()));
+      evs = evs.concat(Array.from({ length: 12 }, (_, i) => ev(2027, 0, 1 + i % 3)));
+      check("12-Uhr-Regel: erhöhen die Tankstellen im Januar weiter mittags, wird das Muster gezeigt", !!ctx.noonInfo({}, ["a"], "e5"));
+    }
+    // Spritbüchle: Sicherung prüfen; ohne Netz bleibt ein vorhandener Vergleich erhalten
+    {
+      let fetchData = async () => { throw new Error("Failed to fetch"); };
+      const B = [{ id: "F", name: "Base F", lat: 48.7, lng: 9.59, radius_km: 25 }];
+      const el = () => new Proxy({}, { get: (t, k) => k === "addEventListener" ? () => {} : (t[k] ?? el()), set: (t, k, v) => (t[k] = v, true) });
+      const ctx = vm.createContext({ console, Date, Math, JSON, Number, String, isNaN, $: () => el(), document: { addEventListener() {} }, navigator: {}, indexedDB: {}, store: { get: (k, d) => k === "homeBase" ? "F" : d },
+        bases: B, fmtNum: (v, d = 2) => v.toFixed(d), FUELS: { e5: "Super E5", e10: "Super E10", diesel: "Diesel" }, homeAddr: () => null, distKm: () => 1, fetchData: (...a) => fetchData(...a) });
+      vm.runInContext(src("tankbuch.js") + "\n;this.tbSanitize = tbSanitize; this.compareEntry = compareEntry;", ctx);
+      const S = ctx.tbSanitize;
+      const e = S({ id: "x1", date: "2026-12-01", time: "12:05", fuel: "e5", liters: "40,5", ppl: "1.799", total: "72,86", odo: "", full: true, note: 5, photo: "data:…", evil: "<script>", cmp: { base: "F", min: 1.759, avg: 1.82, cheapest: "Aral" } });
+      check("Sicherung: Zahlen als Text werden Zahlen, fremde Felder und Foto fallen weg", e && e.liters === 40.5 && e.ppl === 1.799 && e.total === 72.86 && e.odo === null && e.note === "5" && !("photo" in e) && !("evil" in e) && e.cmp.min === 1.759, e);
+      check("Sicherung: ungültige Einträge werden abgelehnt", [{ id: "a", date: "1.12.2026", fuel: "e5", liters: 40, ppl: 1.8 }, { id: "b", date: "2026-12-01", fuel: "lpg", liters: 40, ppl: 1.8 }, { id: "c", date: "2026-12-01", fuel: "e5", liters: "viel", ppl: 1.8 }, null, "x"].every((x) => S(x) === null));
+      check("Sicherung: unplausibler Vergleich wird verworfen (wird neu berechnet)", S({ id: "d", date: "2026-12-01", fuel: "e5", liters: 40, ppl: 1.8, cmp: { min: "x" } }).cmp === null);
+      const t = { id: "y", date: "2026-11-05", time: "09:00", fuel: "e5", liters: 40, ppl: 1.8, station: null };
+      let rej = null; try { await ctx.compareEntry(t); } catch (x) { rej = x; }
+      check("Vergleich: ohne Netz Fehler statt „kein Vergleich“ (alter Wert bleibt)", rej && /fetch/.test(rej.message));
+      fetchData = async () => { throw new Error("GitHub 404"); };
+      const c404 = await ctx.compareEntry({ ...t, date: "2026-08-05" });
+      check("Vergleich: Monatsdatei gibt es nicht (404) → „kein Vergleich“", c404 && c404.none === true, c404);
+    }
+    done("Unit-Tests");
+  })().catch((e) => { check("Unit-Tests: asynchrone Prüfungen", false, e.stack); done("Unit-Tests"); });
+}

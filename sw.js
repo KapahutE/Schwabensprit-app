@@ -9,7 +9,8 @@ const INDEX = new URL("./", self.registration.scope).href;
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (!k.endsWith("-" + VERSION)) await caches.delete(k);   // alte Worker-Versionen aufräumen
+  // nur eigene alte Versionen aufräumen – andere Seiten unter kapahute.github.io teilen sich den Cache-Speicher
+  for (const k of await caches.keys()) if (/^sw-(shell|files|ocr)-/.test(k) && !k.endsWith("-" + VERSION)) await caches.delete(k);
   await self.clients.claim();
 })()));
 

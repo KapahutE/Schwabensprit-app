@@ -27,7 +27,9 @@ const Strom = (() => {
   const eff = (k) => k.raw !== "unk" && k.ts && Date.now() - k.ts <= FRESH ? k.raw : "unk";   // wirksamer Status zum Anzeigezeitpunkt
   const KWH = () => NEED("ev");   // nötige Ladung in kWh: Akkugröße minus Rest laut Füllstand (js/fuellstand.js)
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let seq = 0;
+  // Eigene Zähler für Umkreis und Strecke: Eine neue Anfrage (oder resetRoute) verwirft nur die eigenen alten Antworten.
+  // Früher teilten sich beide einen Zähler – startete die Strecke, während der Umkreis lud, blieb dieser für immer „beschäftigt“.
+  let aseq = 0, rseq = 0, pend = 0;
 
   // ---- Preise: Tarife laden und verdichten
   // Die Quelle meldet „MwSt. nicht enthalten“ nicht verlässlich (bekannter Fehler im Import). Deshalb: volle Cent → Endpreis;
@@ -153,24 +155,29 @@ const Strom = (() => {
     if (!c) return;
     const rKm = Math.min(radius, MAX_KM), key = `${c.lat.toFixed(3)},${c.lng.toFixed(3)},${rKm}`;
     if (!force && S.key === key && Date.now() - S.at < KEEP) return;
-    if (S.busy) return;
-    const my = ++seq;
+    if (S.busy) { pend = Math.max(pend, force ? 2 : 1); return; }   // läuft noch: danach erneut prüfen
+    const my = ++aseq;
     S.busy = true; S.err = null; paint();
     try {
       const tarP = loadTariffs().catch(() => null);
       const [res] = await Promise.all([fetchArea(c.lat, c.lng, rKm, c, async (part) => {
         await tarP;   // Zwischenstand erst mit Preisen zeigen
-        if (my === seq && !S.stations.length) { Object.assign(S, { key, at: Date.now(), stations: part.list, total: part.total, cut: false }); paint(); }
+        if (my === aseq && !S.stations.length) { Object.assign(S, { key, at: Date.now(), stations: part.list, total: part.total, cut: false }); paint(); }
       }), tarP]);
-      if (my !== seq) return;
+      if (my !== aseq) return;
       Object.assign(S, { key, at: Date.now(), stations: res.list, total: res.total, cut: res.cut, fromCache: false });
       kv.set("ev:last", { key, at: S.at, stations: res.list, total: res.total, cut: res.cut });   // für den Sofortstart / ohne Netz
       if (!res.list.length) S.err = null;
       setTimeout(loadFavs, 0);
     } catch (e) {
-      if (my !== seq) return;
+      if (my !== aseq) return;
       S.err = e.name === "AbortError" ? "Zeitüberschreitung" : (navigator.onLine === false ? "Kein Netz" : e.message);
-    } finally { if (my === seq) { S.busy = false; paint(); } }
+    } finally {
+      S.busy = false;   // immer: es läuft höchstens eine Umkreis-Anfrage zugleich
+      if (my === aseq) paint();
+      const again = pend; pend = 0;
+      if (again) load(again === 2);
+    }
   }
   // Sofortstart: zuletzt geladene Ladestationen aus dem Zwischenspeicher, solange das Netz noch antwortet (gleicher Ort und Umkreis)
   async function restore() {
@@ -526,12 +533,12 @@ const Strom = (() => {
     const pts = alongPts(R.index).filter((p) => { const c = RT.centers.get(key(p)); return !c || Date.now() - c > CENTER_KEEP; });
     if (!pts.length) return;
     RT.busy = true; RT.prog = { done: 0, total: pts.length }; repaint();
-    const my = ++seq;
+    const my = ++rseq;
     try {
       await loadTariffs().catch(() => null);
       const c = null;
       for (const [k, p] of pts.entries()) {
-        if (RT.route !== R || my !== seq) break;
+        if (RT.route !== R || my !== rseq) break;
         if (k) await sleep(400);
         const r = await fetchRaw(p[0], p[1], R_KM);
         for (const x of r.items) { const s = norm(x, c); if (s) RT.map.set(s.uid + "|" + s.src, s); }
@@ -630,7 +637,7 @@ const Strom = (() => {
         .addTo(layer);
     }
   }
-  const resetRoute = () => { Object.assign(S, { stations: [], key: "", at: 0, open: null }); RT.map.clear(); RT.centers.clear(); RT.memo = null; RT.route = null; RT.rows = []; RT.open = null; seq++; };
+  const resetRoute = () => { Object.assign(S, { stations: [], key: "", at: 0, open: null }); RT.map.clear(); RT.centers.clear(); RT.memo = null; RT.route = null; RT.rows = []; RT.open = null; aseq++; rseq++; };
   const ATTR = `Ladedaten: <a href="https://mobidata-bw.de/dataset/e-ladesaulen" target="_blank" rel="noopener">MobiData BW (OCPDB)</a> · Lizenz: <a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">Datenlizenz Deutschland – Namensnennung 2.0</a> · Grundlage: Ladesäulenregister der Bundesnetzagentur · Preise und Belegung: Betreiber über <a href="https://mobilithek.info" target="_blank" rel="noopener">Mobilithek</a>`;
   return { render, load, invalidate, rows: () => rows(), fetchArea, fetchRaw, norm, dedupe, loadTariffs, tariffOf, S, RT, gross, condense, loadAlong, routeHtml, drawRouteMarkers, resetRoute, ATTR, KEEP, MAX_KM };
 })();

@@ -67,9 +67,19 @@ async function compareEntry(e) {
   const ym = e.date.slice(0, 7), key = `${b.id}/${ym}`, now = new Date();
   // laufender Monat: Datei höchstens 10 Minuten alt nehmen – sonst bleibt eine frisch erfasste Tankung
   // bis zum Neustart der App „ohne Vergleich“, obwohl die Daten inzwischen da sind
-  const c = minCache[key], thisMonth = ym === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  if (!c || (thisMonth && now - c.at > 10 * 60000))
-    minCache[key] = { at: now.getTime(), d: await fetchData(`data/${b.id}/min-${ym}.json`).catch(() => c?.d ?? null) };
+  // Nicht erreichbar (kein Netz, Limit, Schlüssel): Fehler weitergeben, damit ein vorhandener Vergleich bleibt, wie er ist –
+  // nur „Datei gibt es nicht“ (404) heißt wirklich „kein Vergleich“. Fehlschläge werden 1 Minute gemerkt (nicht je Tankung neu fragen).
+  let c = minCache[key];
+  const thisMonth = ym === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  if (c?.fail) { if (now - c.at < 60000) throw c.fail; c = null; }
+  if (!c || (thisMonth && now - c.at > 10 * 60000)) {
+    try { minCache[key] = { at: now.getTime(), d: await fetchData(`data/${b.id}/min-${ym}.json`) }; }
+    catch (err) {
+      if (/\b404\b/.test(String(err?.message))) minCache[key] = { at: now.getTime(), d: null };
+      else if (c) c.at = now.getTime();   // alten Stand weiter nutzen, in 10 Minuten erneut versuchen
+      else { minCache[key] = { at: now.getTime(), fail: err }; throw err; }
+    }
+  }
   const mf = minCache[key].d, arr = mf?.[e.fuel];
   if (!arr) return { base: b.id, none: true };
   const [y, m, d] = e.date.split("-").map(Number), [hh, mi] = (e.time || "12:00").split(":").map(Number);
@@ -100,8 +110,8 @@ async function tbRecompute(all) {
     let n = 0;
     for (const e of [...tbEntries]) {
       if (!all && e.cmp && !e.cmp.none) continue;
-      const c = await compareEntry(e).catch(() => null);
-      if (JSON.stringify(c) === JSON.stringify(e.cmp)) continue;
+      const c = await compareEntry(e).catch(() => undefined);
+      if (c === undefined || JSON.stringify(c) === JSON.stringify(e.cmp)) continue;   // nicht erreichbar: alten Vergleich behalten
       const sig = tbSig(e);
       await tbDB.upd(e.id, (x) => tbSig(x) === sig ? { ...x, cmp: c } : null).catch(() => {});
       n++;
@@ -392,16 +402,52 @@ async function exportBackup() {
   const ok = await shareFile(`Tankbuch-Sicherung-${new Date().toISOString().slice(0, 10)}.json`, "application/json", JSON.stringify({ app: "Schwabensprit", v: 1, entries: data }, null, 1));
   if (ok) { store.set("tbBackupAt", new Date().toISOString()); renderTankbuch(); }
 }
+// Eintrag aus einer Sicherung prüfen und in die gespeicherte Form bringen (Zahlen als Zahlen, nur bekannte Felder) – sonst null.
+// Eine bearbeitete oder fremde Datei darf das Spritbüchle nicht unbrauchbar machen.
+function tbSanitize(e) {
+  if (!e || typeof e !== "object") return null;
+  const n = (v) => typeof v === "number" ? (Number.isFinite(v) ? v : null) : num2(v);
+  const str = (v, max) => typeof v === "string" ? v.slice(0, max) : v == null ? "" : String(v).slice(0, max);
+  const date = str(e.date, 10), time = str(e.time, 5), liters = n(e.liters), ppl = n(e.ppl);
+  if (!e.id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date)) || (time && !/^\d{2}:\d{2}$/.test(time))) return null;
+  if (!(e.fuel in FUELS) || !(liters > 0) || !(ppl > 0)) return null;
+  const total = n(e.total), odo = n(e.odo), s = e.station;
+  const station = s && typeof s === "object" && s.id ? { id: str(s.id, 80), label: str(s.label, 120), lat: n(s.lat), lng: n(s.lng) } : null;
+  const c = e.cmp && typeof e.cmp === "object" ? e.cmp : null;
+  // Vergleich nur übernehmen, wenn er plausibel ist; sonst wird er neu berechnet
+  const cmp = c && (c.premium === true || c.outside === true || c.none === true || (n(c.min) > 0 && n(c.avg) > 0))
+    ? { ...(c.base ? { base: str(c.base, 20) } : {}), ...(c.baseName ? { baseName: str(c.baseName, 80) } : {}), ...(c.home != null ? { home: !!c.home } : {}),
+        ...(c.premium ? { premium: true } : c.outside ? { outside: true } : c.none ? { none: true } : { min: n(c.min), avg: n(c.avg), cheapest: str(c.cheapest, 120) }) }
+    : null;
+  return { id: str(e.id, 64), date, time, fuel: e.fuel, premium: e.premium === true, liters, ppl,
+    total: total > 0 ? total : Math.round(liters * ppl * 100) / 100, station, odo: odo > 0 ? odo : null, full: e.full !== false,
+    note: str(e.note, 500), created: typeof e.created === "string" && !isNaN(Date.parse(e.created)) ? e.created : new Date().toISOString(), cmp };
+}
 $("#tbImport").addEventListener("change", async (ev) => {
   const f = ev.target.files[0]; ev.target.value = "";
   if (!f) return;
+  let d;
+  try { d = JSON.parse(await f.text()); } catch { d = null; }
+  const raw = Array.isArray(d?.entries) ? d.entries : null;
+  if (!raw) return toast(`Das ist keine gültige ${TB_NAME()}-Sicherung.`, 5000);
+  const list = raw.map(tbSanitize).filter(Boolean), skipped = raw.length - list.length;
+  if (!list.length) return toast(`In der Sicherung steht keine gültige Tankung.`, 5000);
+  // Schon vorhandene Tankungen, die sich von der Sicherung unterscheiden (z. B. später bearbeitet): erst fragen
+  const same = (a, b) => JSON.stringify(tbSanitize(a)) === JSON.stringify(b);
+  const changed = list.filter((e) => { const old = tbEntries.find((x) => x.id === e.id); return old && !same(old, e); });
+  const overwrite = !changed.length || confirm(`${changed.length} ${changed.length === 1 ? "Tankung steht" : "Tankungen stehen"} schon im ${TB_NAME()}, aber anders als in der Sicherung.\n\nOK: mit dem Stand der Sicherung überschreiben\nAbbrechen: vorhandene behalten, nur neue übernehmen`);
+  let added = 0, replaced = 0;
   try {
-    const d = JSON.parse(await f.text());
-    const list = (d.entries || []).filter((e) => e.id && e.date && e.liters);
-    for (const e of list) { const old = tbEntries.find((x) => x.id === e.id); await tbDB.put({ ...e, photo: old?.photo || null }); }
-    await tbLoad(); renderTankbuch();
-    toast(`${list.length} Tankungen aus der Sicherung übernommen ✓`);
-  } catch { toast(`Das ist keine gültige ${TB_NAME()}-Sicherung.`, 5000); }
+    for (const e of list) {
+      const old = tbEntries.find((x) => x.id === e.id);
+      if (old && (!overwrite || same(old, e))) continue;
+      await tbDB.put({ ...e, photo: old?.photo || null });
+      old ? replaced++ : added++;
+    }
+  } catch (err) { toast("Übernehmen nicht vollständig möglich: " + err.message, 6000); }
+  await tbLoad(); renderTankbuch();
+  toast(`${added} neu${replaced ? `, ${replaced} überschrieben` : ""}${skipped ? ` · ${skipped} ungültige übersprungen` : ""} ✓`, 5000);
+  if (list.some((e) => !e.cmp)) tbRecompute(false);
 });
 $("#tbFile").addEventListener("change", (ev) => { const f = ev.target.files[0]; ev.target.value = ""; if (f) openTbForm(null, f); });
 $("#tbForm").addEventListener("submit", (e) => e.preventDefault());   // Eingabetaste schließt das Formular nicht

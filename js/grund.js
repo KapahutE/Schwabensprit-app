@@ -146,6 +146,12 @@ async function fetchDataNet(path, asText = false) {
     if (r.ok) { if (path === "data/bases.json") dataRef = ref; break; }
     if (r.status !== 404) break;
   }
+  // Abruflimit von GitHub (429, oder 403 mit erschöpftem Kontingent bzw. „Retry-After“): kein Schlüsselproblem –
+  // wie ein Netzfehler behandeln, damit der zuletzt gespeicherte Stand angezeigt wird
+  if (r.status === 429 || r.status === 403 && (r.headers.get("x-ratelimit-remaining") === "0" || r.headers.has("retry-after"))) {
+    const reset = +r.headers.get("x-ratelimit-reset") * 1000 || Date.now() + (+r.headers.get("retry-after") || 60) * 1000;
+    throw Object.assign(new Error(`GitHub-Abruflimit erreicht – wieder in etwa ${Math.max(1, Math.ceil((reset - Date.now()) / 60000))} Min.`), { limited: true });
+  }
   if (r.status === 401 || r.status === 403) throw Object.assign(new Error("Schlüssel ungültig oder ohne Leserecht"), { setup: true });
   if (!r.ok) throw new Error(`GitHub ${r.status}`);
   if (dataMode !== "api") { dataMode = "api"; store.set("dataMode", "api"); }

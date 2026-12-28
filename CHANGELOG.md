@@ -2,6 +2,25 @@
 
 Neueste zuerst. Die Versionsnummer der App (`?v=…`, siehe `tools/version.js`) steht in den Einstellungen unter „Anzeige-Diagnose“.
 
+## 28.12.2026 – Befunde der Code-Prüfung behoben (App und Datensammler)
+**App**
+- **E-Modus blieb „beschäftigt“:** Umkreis und Strecke teilten sich einen Zähler. Startete die Strecke, während die Ladestationen im Umkreis noch luden, lud der E-Modus bis zum Neustart nicht mehr. Jetzt eigene Zähler; ein Neuladen während des Ladens wird danach nachgeholt (`js/strom.js`).
+- **GitHub-Abruflimit** (403 mit leerem Kontingent, 429) erscheint nicht mehr als „Schlüssel ungültig“: Die App zeigt den gespeicherten Stand und „GitHub-Abruflimit erreicht – wieder in etwa … Min.“ (`js/grund.js`).
+- **Spritbüchle-Sicherung:** Einträge werden beim Übernehmen geprüft (Zahlen als Text, ungültige Datumsangaben, unbekannte Sorten, fremde Felder); ungültige werden übersprungen. Unterscheiden sich vorhandene Tankungen von der Sicherung, fragt die App, ob überschrieben werden soll (`js/tankbuch.js`).
+- **Vergleich ohne Netz:** Ist die Vergleichsdatei nicht erreichbar, bleibt ein vorhandener Vergleich erhalten (vorher wurde er beim Neuberechnen zu „kein Vergleich“). Nur eine fehlende Monatsdatei (404) bedeutet „kein Vergleich“.
+- **Auswertung:** Absturz behoben, wenn die gewählten Tankstellen nur an angebrochenen Tagen Werte haben (`js/verlauf.js`).
+- **12-Uhr-Regel:** Das Kraftstoffpreisanpassungsgesetz endet am 31.12.2026. Ab 1.1.2027 zählen für die 12-Uhr-Karte nur Preisänderungen aus dem neuen Jahr; der Text nennt die Regel als entfallen. „Höchstpreis“ in der Tankstellen-Ansicht heißt jetzt „Teuerster Preis“ (Verwechslung mit dem gesetzlichen Höchstpreis ab 6.1.2027) (`js/preise.js`).
+- **Sicherheit:** Die Content-Security-Policy erlaubt von unpkg nur noch Leaflet 1.9.4. Der Service Worker räumt nur noch seine eigenen alten Caches auf, nicht die anderer Seiten unter kapahute.github.io (`index.html`, `sw.js`).
+
+**Datensammler** (Repository tankpreise)
+- Rohdaten werden auch gespeichert, wenn Auswertung oder Report scheitern; App-Daten nur bei fehlerfreiem Lauf. Actions auf Commit-Prüfsummen festgelegt.
+- Neue Aktion „neuaufbau“ (`python tankpreise.py rebuild`): erzeugt fehlende Monatsverläufe und Wochenreports aus den Rohdaten neu – nötig gewesen nach dem Verlust am 18.12. Gegen den echten Stand geprüft: Monatsdateien und 41 Wochenreports identisch.
+- Ein Report an einem anderen Tag als Montag überschreibt die Vorwoche nicht mehr mit falschem Zeitraum. Ende der Sommerzeit: kein Abrufloch mehr. Eine Tankstelle mit fehlerhaften Detaildaten blockiert die Öffnungszeiten der anderen nicht mehr.
+- Prognose unterscheidet Werktag und Wochenende/Feiertag (Weihnachten im Rückblick-Test 73 statt 52 von 95 Stichproben freigegeben) und lernt nach dem 1.1.2027 und ab dem Höchstpreis (6.1.2027, 12 Uhr) nur aus neuen Daten; sie pausiert danach jeweils gut 3 Tage.
+- Erstmals Tests für den Datensammler (14, `tests/`), laufen bei GitHub bei jeder Programmänderung.
+
+**Tests:** ESLint ohne Befund, Unit 130/130 (17 neu), Strecke 24/24, Browser iPhone 105/105, Android 106/106, Bangkok 105/105.
+
 ## 20.12.2026 – Tankbuch: Datum nicht mehr als Uhrzeit gelesen
 - **Beobachtung:** Die Tankung vom 20.12. stand mit 20:12 Uhr im Tankbuch und zeigte „kein Vergleich“, obwohl die Vergleichsdaten bis zum Abruf um 10:18 Uhr vollständig waren.
 - **Ursache:** Erkennt die Texterkennung den Doppelpunkt der Uhrzeit nicht („10.12“ oder „10;12“), nahm der Belegleser hinter „Zeit“ das Datum „20.12.“ als Uhrzeit 20:12. Für eine Uhrzeit in der Zukunft gibt es keine Vergleichspreise.
