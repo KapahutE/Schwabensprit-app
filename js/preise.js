@@ -114,7 +114,7 @@ async function openFav(id) {
 
 // ---- Preisprognose: im GitHub-Ablauf gelernt und am Rückblick geprüft (forecast.json)
 const SPARK = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg>`;
-const eurA = (v) => eur2s(v) + " €";
+const eurA = (v) => eur2s(v) + "\u00a0€";
 const dtLabel = (iso) => new Date(iso).toLocaleString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + " Uhr";
 const fcErr = (fc, t) => { const h = Math.min(12, Math.max(1, Math.round((t - deNow()) / 36e5))); return (fc.quality.mae[h - 1] ?? fc.quality.mae_avg) / 100; };
 // Prognose einer Tankstelle als [[t, €]], ohne Zeiten, in denen sie laut Öffnungszeiten zu hat
@@ -493,8 +493,8 @@ async function renderDetail() {
   if (view.live && !s.hours && store.get("tk", "")) liveHours(s).then((h) => { s.hours = h; if (detailId === s.id) renderDetail(); }).catch(() => {});
   const stt = state(s);
   const tiles = Object.keys(FUELS).map((f) => {
-    const all = view.stations.filter((x) => hasPrice(x, f)).sort((a, b) => a[f] - b[f]);
-    const rank = all.findIndex((x) => x.id === s.id) + 1;
+    // gleicher Preis = gleicher Platz (nur echt günstigere Tankstellen zählen)
+    const all = view.stations.filter((x) => hasPrice(x, f)), rank = hasPrice(s, f) ? 1 + all.filter((x) => x[f] < s[f] - 1e-6).length : 0;
     return `<button class="ftile ${f === fuel ? "on" : ""}" data-fuel="${f}"><div class="n"><i class="${levelFn(f)(s)}"></i>${FUELS[f]}</div>
       <b>${hasPrice(s, f) ? price(s[f]) : "–"}</b>
       <div class="r">${rank ? `Platz ${rank}/${all.length}` : stt.open ? "nicht angeboten" : "geschlossen"}</div></button>`;
@@ -507,7 +507,7 @@ async function renderDetail() {
       <div style="min-width:0"><h1>${esc(s.brand)}</h1><div class="sub">${esc(s.street)}, ${esc(s.place)} · ${km(s.dist)}</div></div>
       <button class="favbtn" data-favtoggle="${esc(s.id)}" aria-label="${isFav(s.id) ? "Favorit entfernen" : "Als Favorit merken"}">${isFav(s.id) ? "★" : "☆"}</button></div>
     <div class="row">
-      <span class="pill ${stt.open ? "ok" : ""}"><i></i>${stt.open ? "Geöffnet" : "Geschlossen"}${stt.text ? " · " + esc(stt.text.replace(/^geöffnet /, "")) : ""}</span>
+      <span class="pill ${stt.open ? "ok" : ""}"><i></i>${stt.open ? "Geöffnet" : "Geschlossen"}${stt.text ? " · " + esc(stt.text.replace(/^geöffnet | geöffnet$/, "")) : ""}</span>
       ${diffNow != null && all.length > 1 ? pill(diffNow, `${ct(diffNow)} ggü. Ø jetzt`) : ""}
     </div>
     <div class="fuelgrid">${tiles}</div>

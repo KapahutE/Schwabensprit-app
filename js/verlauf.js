@@ -81,7 +81,7 @@ function changeStats(chg, ids, f) {
   }
   const n = ups.length + downs.length;
   if (!n) return null;
-  const top = (o) => Object.keys(o).sort((a, b) => o[b] - o[a]).slice(0, 3).map(Number);
+  const top = (o) => Object.keys(o).sort((a, b) => o[b] - o[a]).slice(0, 3).map(Number).sort((a, b) => a - b);   // die drei häufigsten, nach Uhrzeit
   const days = Math.max(1, Math.min(7, (last - first) / 864e5));
   return { up, down, n, topUp: top(upQ), topDown: top(downQ), avgUp: mean(ups), avgDown: mean(downs),
     perDay: n / Math.max(withData, 1) / days };

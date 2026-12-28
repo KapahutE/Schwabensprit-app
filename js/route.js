@@ -461,7 +461,7 @@ const Route = (() => {
     const isSaved = S.saved.some((x) => samePt(x.a, R.a) && samePt(x.b, R.b));
     const ctx = { corr: S.corr, paint, gmaps, apple, focus: (s) => { rtFocus = s; paint(); $("#rtmapslot")?.scrollIntoView({ block: "center", behavior: "smooth" }); } };
     return `<section class="card rtsum" aria-live="polite"><span class="eyebrow">${say("Dei Strecke", "Deine Strecke")} · ⚡ Strom · ± ${S.corr} km</span>
-      <div class="big">${km(R.km).replace(",0 km", " km")} <span>≈ ${dur(Math.max(1, Math.round(R.sec / 60)))}</span></div>
+      <div class="big">${km(R.km).replace(",0\u00a0", "\u00a0")} <span>≈ ${dur(Math.max(1, Math.round(R.sec / 60)))}</span></div>
       <div class="sub">${esc(R.from)} → ${esc(R.to)}</div>
       ${levelLine()}
       ${R.a && R.b ? `<div class="row"><button class="btn secondary rtsavebtn" data-rtsave aria-pressed="${isSaved}">${isSaved ? "★ " + say("Gmerkt", "Gemerkt") : "☆ " + say("Strecke merka", "Strecke merken")}</button></div>` : ""}</section>`
@@ -492,7 +492,7 @@ const Route = (() => {
     const isSaved = S.saved.some((x) => samePt(x.a, R.a) && samePt(x.b, R.b));
     const depTxt = S.depart && S.depart > Date.now() + SOON ? ` · ${say("Abfahrt", "Abfahrt")} ${esc(new Date(S.depart).toLocaleString("de-DE", { weekday: "short", hour: "2-digit", minute: "2-digit" }))}` : "";
     let h = `<section class="card rtsum" aria-live="polite"><span class="eyebrow">${say("Dei Strecke", "Deine Strecke")} · ${FUELS[fuel]} · ± ${S.corr} km</span>
-      <div class="big">${km(R.km).replace(",0 km", " km")} <span>≈ ${dur(Math.max(1, Math.round(R.sec / 60)))}</span>${tripCost != null ? ` <span>· Sprit ≈ ${eur2(tripCost)}</span>` : ""}</div>
+      <div class="big">${km(R.km).replace(",0\u00a0", "\u00a0")} <span>≈ ${dur(Math.max(1, Math.round(R.sec / 60)))}</span>${tripCost != null ? ` <span>· Sprit ≈ ${eur2(tripCost)}</span>` : ""}</div>
       <div class="sub">${esc(R.from)} → ${esc(R.to)}${depTxt} · ${list.length} ${list.length === 1 ? say("Tankstell", "Tankstelle") : say("Tankstella", "Tankstellen")} ${say("am Weg", "an der Strecke")}${oldest ? ` · Preise ${say("vom", "Stand")} ${esc(ago(oldest))}` : ""}</div>
       ${levelLine()}
       ${S.atBusy ? `<div class="sub rtat"><span class="spin-dot"></span> ${say("Preis vo Öschtrreich (E-Control) kommet …", "Preise aus Österreich (E-Control) werden geladen …")}</div>`

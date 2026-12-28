@@ -313,6 +313,17 @@ const fs = require("fs"), path = require("path"), vm = require("vm"), { spawnSyn
       let r = null, err = null; try { r = ctx.analyse(hist, ["A"], "e5"); } catch (e) { err = e.message; }
       check("Auswertung: nur Werte an angebrochenen Tagen → kein Absturz, beste Stunde vorhanden", !err && r && r.bestHour != null, err || r);
     }
+    // Häufigste Änderungszeiten stehen nach Uhrzeit, nicht nach Häufigkeit; Einheiten hängen an der Zahl
+    {
+      const evs = [[14, 5], [14, 6], [14, 7], [13, 35], [13, 36], [13, 5], [20, 5]].map(([h, m], i) => ({ d: -0.02, t: new Date(2026, 11, 1 + (i % 3), h, m) }));
+      const ctx = vm.createContext({ Date, Math, Object, Number, Array, Infinity, stationEvents: () => evs, mean: (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null });
+      vm.runInContext(between("verlauf.js", "function changeStats(", "// ---- Bereich") + "\n;this.changeStats = changeStats;", ctx);
+      const r = ctx.changeStats({ stations: {} }, ["a"], "e5").topDown;
+      check("Preisänderungen: häufigste Zeiten nach Uhrzeit sortiert", JSON.stringify(r) === JSON.stringify([...r].sort((a, b) => a - b)) && r[2] === 56, r);
+      const u = vm.createContext({ Math, String });
+      vm.runInContext(between("grund.js", "const eur2s =", "const mean =") + "\n;this.o = [ct(0.227), km(5.6), eur(1.8), eurX(1.8)];", u);
+      check("Einheiten: geschütztes Leerzeichen vor ct, km und €", u.o.every((x) => /\u00a0(ct|km|€)$/.test(x)), u.o);
+    }
     // 12-Uhr-Regel: ab 1.1.2027 zählen nur Änderungen danach, der Gesetzestext ändert sich
     {
       let now = new Date(2026, 11, 30, 10).getTime(), evs = [];

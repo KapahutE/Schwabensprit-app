@@ -2,6 +2,15 @@
 
 Neueste zuerst. Die Versionsnummer der App (`?v=…`, siehe `tools/version.js`) steht in den Einstellungen unter „Anzeige-Diagnose“.
 
+## 28.12.2026 – Sechs Darstellungsfehler behoben
+- **Route:** Der Tauschknopf ⇅ sitzt wieder rechts zwischen Start und Ziel (eine Regel für Tippflächen hob seine Position auf, seit 17.10.).
+- **Spritbüchle „Ohne Beleg“:** kein leeres Belegbild mehr. `hidden` gilt jetzt überall, auch wenn eine Regel `display` setzt (`app.css`).
+- **Details:** Gleicher Preis = gleicher Platz (vorher z. B. „Platz 2/20“ bei der günstigsten Tankstelle). „Geöffnet · 24 h“ statt „Geöffnet · 24 h geöffnet“.
+- **Preisänderungen:** Die häufigsten Uhrzeiten stehen in zeitlicher Reihenfolge.
+- **Einheiten** (ct, km, €) rutschen nicht mehr allein in die nächste Zeile.
+
+**Tests:** ESLint ohne Befund, Unit 139/139 (2 neu), Browser iPhone 109/109, Android 110/110, Bangkok 109/109 (je 4 neu).
+
 ## 28.12.2026 – Zweite Prüfrunde: Jahreswechsel, Vergleichsregion, Restpunkte
 Eine zweite, unabhängige Prüfung der Korrekturen hat alle Befunde als behoben bestätigt und drei neue gefunden; dazu Restpunkte.
 

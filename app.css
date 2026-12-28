@@ -18,6 +18,7 @@
 }}
 @supports not (-webkit-touch-callout:none){html{overscroll-behavior-y:contain}}   /* nicht auf iOS */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}   /* gilt auch, wenn eine Regel unten „display“ setzt (z. B. Belegbild) */
 html,body{margin:0;background:var(--bg);color:var(--fg)}
 body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
   padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 92px);
@@ -159,7 +160,6 @@ select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border-radius:11
 #tbOcr{font-size:13px;color:var(--muted);min-height:18px;margin:4px 0 0;line-height:1.45}
 .spin-dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid var(--acc);border-right-color:transparent;animation:spin 1s linear infinite;vertical-align:-1px}
 .congrats{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);padding:24px}
-.congrats[hidden]{display:none}
 .congrats .box{position:relative;background:var(--card);border-radius:22px;padding:26px 22px 22px;max-width:380px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
 .congrats .big{font-size:56px;line-height:1}
 .congrats h3{margin:10px 0 8px;font-size:22px;letter-spacing:-.02em}
@@ -168,7 +168,6 @@ select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border-radius:11
 #cgConfetti i{position:absolute;top:-40px;font-style:normal;font-size:24px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
-
 
 /* Liste */
 .chips{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
@@ -347,7 +346,7 @@ label.check input{width:20px;height:20px;padding:0;flex:none;accent-color:var(--
 .opt .ic.home{background:var(--seg);font-size:16px}
 .opt .t{flex:1;min-width:0}.opt .t div:first-child{font-weight:650}
 .opt .check{color:var(--acc-ink);font-weight:800;visibility:hidden}
-.opt[hidden]{display:none}
+
 .opt.on .check{visibility:visible}
 .optgroup{margin:6px 0 14px}
 .radius{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:12px 14px}
@@ -446,11 +445,11 @@ label.check input{width:20px;height:20px;padding:0;flex:none;accent-color:var(--
 /* Tank-Rat */
 .tankrat{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line)}.tankrat .chips{align-items:center}.tankrat .lbl{font-size:13px;color:var(--muted);margin-right:2px;white-space:nowrap}
 /* Tippflächen ≥ 44 px: die Fläche wird unsichtbar vergrößert, das Layout bleibt */
-.chip,.seg button,.iconx,.favedit button,.rtsvx,.rtswap{position:relative}
+.chip,.seg button,.iconx,.favedit button,.rtsvx{position:relative}
 .chip::after,.seg button::after,.iconx::after,.favedit button::after,.rtsvx::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
 /* App installieren (Android/Chrome: Hinweis und Knopf; iPhone: Anleitung in den Einstellungen) */
 #instBar{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 76px);max-width:608px;margin:0 auto;z-index:24;display:flex;align-items:center;gap:8px;padding:10px 8px 10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:14px}
-.btn[hidden],#instBar[hidden]{display:none}
+
 #instBar span{flex:1}
 #instBar .btn{padding:10px 14px;font-size:14px;min-height:44px}
 #instBar #btnInstNo{width:44px;height:44px;border-radius:12px;background:none;color:var(--muted);font-size:18px}

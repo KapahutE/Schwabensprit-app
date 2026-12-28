@@ -211,7 +211,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.click("[data-cardopen]"); await p.click("[data-card=del]"); await p.click("#btnCardClose"); await p.waitForTimeout(200);
 
     // ---- Route (E-Modus und Kraftstoff)
-    await p.click("#tabbar [data-tab=route]"); await p.waitForSelector("#rtBody [data-rtgo]", T); await p.click("#rtBody [data-rtgo]"); await p.waitForSelector("#rtBody .rtlist .rtitem", T);
+    await p.click("#tabbar [data-tab=route]"); await p.waitForSelector("#rtBody [data-rtgo]", T);
+    const sw = await p.evaluate(() => { const r = (e) => e.getBoundingClientRect(), b = r(document.querySelector(".rtswap")), box = r(document.querySelector(".rtswap").parentElement); return { rechts: box.right - b.right, mitte: Math.abs((b.top + b.bottom) / 2 - (box.top + box.bottom) / 2) }; });
+    check("Route: Tauschknopf sitzt rechts mittig zwischen Start und Ziel", sw.rechts >= 0 && sw.rechts < 30 && sw.mitte < 3, sw);
+    await p.click("#rtBody [data-rtgo]"); await p.waitForSelector("#rtBody .rtlist .rtitem", T);
     await p.waitForFunction(() => !document.querySelector("#rtBody .spin-dot"), null, T);
     check("Route (E-Modus): Ladestationen an der Strecke", /STROM/.test(await tx(".rtsum")) && (await n("#rtBody .rtlist .rtitem")) >= 1);
     await p.click("#seg [data-f=e5]"); await p.waitForSelector("#rtBody .rthero", T);
@@ -233,6 +236,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.click("#tabbar [data-tab=tankbuch]"); await p.waitForTimeout(300);
     check("Spritbüchle: Bereich öffnet, Formular „Erfassen“", await p.$("#btnTbManual") !== null);
     await p.click("#btnTbManual"); await p.waitForTimeout(300); await p.keyboard.press("Enter"); await p.waitForTimeout(150);
+    check("Spritbüchle: ohne Beleg kein leeres Belegbild", !(await p.isVisible("#tbImg")));
     check("Spritbüchle: Eingabetaste schließt das Formular nicht", await p.evaluate(() => document.querySelector("#dlgTb").open)); await p.click("#btnTbCancel");
     await p.click("#tabbar [data-tab=preise]");
 
@@ -275,7 +279,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await back();
     check("Zurück-Taste: aus „Verlauf“ zurück zu „Preise“ (statt die App zu verlassen)", await bodyTab() === "preise" && await p.evaluate(() => history.state?.t == null), await bodyTab());
     await p.click("#seg [data-f=e5]"); await p.waitForSelector("#main .hero .price", T);
-    await p.click("#main .list .item >> nth=0"); await p.waitForSelector("#detail.open"); await back();
+    await p.click("#main .list .item >> nth=0"); await p.waitForSelector("#detail.open");
+    check("Details: günstigste Tankstelle steht auf Platz 1 (auch bei Gleichstand)", /Platz 1\//.test(await tx("#detailBody .ftile.on")), await tx("#detailBody .ftile.on"));
+    check("Details: „geöffnet“ steht nur einmal im Hinweis", !/ geöffnet/.test(await tx("#detailBody .pill")), await tx("#detailBody .pill")); await back();
     check("Zurück-Taste: schließt die Detailansicht, bleibt in „Preise“", !(await p.evaluate(() => document.querySelector("#detail").classList.contains("open"))) && await bodyTab() === "preise");
     await p.click("#tabbar [data-tab=route]"); if (await p.$("#rtBody [data-rtgo]")) await p.click("#rtBody [data-rtgo]"); await p.waitForSelector("#rtBody .rtlist .rtitem", T);
     await p.waitForFunction(() => !document.querySelector("#rtBody .spin-dot"), null, T);

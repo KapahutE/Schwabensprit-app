@@ -57,10 +57,10 @@ const eur2s = (v) => (Math.sign(v) * Math.round(Math.abs(v) * 100 + 1e-6) / 100)
 const priceN = (v) => { const s = v.toFixed(3).replace(".", ","); return `${s.slice(0, -1)}<sup>${s.slice(-1)}</sup>`; };
 const price = (v) => v == null ? "–" : priceN(v) + "\u00a0€";            // abgerufener Preis, genau
 const priceR = (v) => v == null ? "–" : eur2s(v) + "\u00a0€";            // errechneter Wert, gerundet
-const eur = (v) => v == null ? "–" : eur2s(v) + " €";
-const eurX = (v) => v == null ? "–" : v.toFixed(3).replace(".", ",") + " €";
-const ct = (v) => (v > 0.0005 ? "+" : v < -0.0005 ? "−" : "±") + Math.abs(v * 100).toFixed(1).replace(".", ",") + " ct";
-const km = (d) => d == null ? "" : d.toFixed(1).replace(".", ",") + " km";
+const eur = (v) => v == null ? "–" : eur2s(v) + "\u00a0€";
+const eurX = (v) => v == null ? "–" : v.toFixed(3).replace(".", ",") + "\u00a0€";
+const ct = (v) => (v > 0.0005 ? "+" : v < -0.0005 ? "−" : "±") + Math.abs(v * 100).toFixed(1).replace(".", ",") + "\u00a0ct";
+const km = (d) => d == null ? "" : d.toFixed(1).replace(".", ",") + "\u00a0km";
 const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const fmtTime = (d) => d.toLocaleString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 // Zeitzone: Alle Daten (Preise, Prognose, Öffnungszeiten) gelten in deutscher Zeit und sind „Wanduhr“-Zeiten ohne Zone.
@@ -468,7 +468,7 @@ const badge = (s, lv = "mid", cls = "") => {
   return `<div class="badge lv-${lv}${t.length > 2 ? " t3" : ""}${has ? " haslogo" : ""}${cls ? " " + cls : ""}"${LOGO_DOMAIN[k] ? ` data-logo="${esc(k)}"` : ""} aria-hidden="true">${has ? logoInner(k, t) : esc(t)}</div>`;
 };
 const pill = (d, text, cls = "") => `<span class="pill ${d < -0.0005 ? "lo" : d > 0.0005 ? "hi" : ""} ${cls}"><i></i>${text}</span>`;
-const eur2 = (v) => eur2s(v) + " €";
+const eur2 = (v) => eur2s(v) + "\u00a0€";
 const dayLabel = (t) => new Date(t).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
 const CLOCK = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
 const LV_LEGEND = `<div class="lvlegend"><span><i style="background:var(--lo)"></i>günstig</span><span><i style="background:var(--mid)"></i>mittel</span><span><i style="background:var(--hi)"></i>teuer</span><span>± 1 ct zum Median</span></div>`;
