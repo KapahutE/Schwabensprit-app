@@ -88,11 +88,24 @@ function changeStats(chg, ids, f) {
 }
 
 // ---- Bereich „Verlauf“: letzte 7 Tage, Preis nach Uhrzeit, Preisänderungen, Rangliste, Wochenreports
+const REP_TOP = 4;
+let repOpen = false;   // „Ältere“ aufgeklappt (bleibt beim Neuzeichnen erhalten)
+// Kalenderwoche (ISO) → „21.–27. Dezember“: Der Zeitraum sagt mehr als die Nummer
+function weekSpan(year, kw) {
+  const d = new Date(year, 0, 4), mo = new Date(year, 0, 4 - (d.getDay() + 6) % 7 + (kw - 1) * 7), so = new Date(mo.getFullYear(), mo.getMonth(), mo.getDate() + 6);
+  const m = (x) => x.toLocaleDateString("de-DE", { month: "long" });
+  return mo.getMonth() === so.getMonth() ? `${mo.getDate()}.–${so.getDate()}. ${m(so)}` : `${mo.getDate()}. ${m(mo)} – ${so.getDate()}. ${m(so)}`;
+}
 function verlaufHtml() {
   let h = `<div id="analysis"></div>`;
   if (view.reports?.length) {
-    h += `<div class="sec"><h2>${say("D'Woch im Rückblick", "Wochenreports")}</h2><span class="sub">${esc(view.base.name)}</span></div><div class="list">` + view.reports.map((r) =>
-      `<button class="item" data-report="${esc(r.file)}"><div class="badge rank">📊</div><div class="info"><div class="name"><span>${esc(r.title)}</span></div></div>${CHEV}</button>`).join("") + `</div>`;
+    const row = (r) => {
+      const [, y, kw] = r.title.match(/^(\d{4}) · KW (\d+)$/) || [];
+      return `<button class="item" data-report="${esc(r.file)}"><div class="info"><div class="name"><span>${kw ? weekSpan(+y, +kw) : esc(r.title)}</span></div>${kw ? `<div class="addr">${esc(r.title)}</div>` : ""}</div>${CHEV}</button>`;
+    };
+    const old = view.reports.slice(REP_TOP);
+    h += `<div class="sec"><h2>${say("D'Woch im Rückblick", "Wochenreports")}</h2><span class="sub">${esc(view.base.place || view.base.name)}</span></div><div class="list">${view.reports.slice(0, REP_TOP).map(row).join("")}</div>`
+      + (old.length ? `<details class="tbl older" id="repOlder"${repOpen ? " open" : ""}><summary>${say("Ältere Wocha", "Ältere Wochen")} (${old.length})</summary><div class="list">${old.map(row).join("")}</div></details>` : "");
   }
   return h + FOOT();
 }
@@ -109,24 +122,24 @@ function peakNote(series) {
     const h = new Date(top[0]).getHours(); hours[h] = (hours[h] || 0) + 1; rise.push(top[1] - low);
   }
   const h = +Object.keys(hours).sort((a, b) => hours[b] - hours[a])[0];
-  return `<span>${say(`Spitza meischtens geg ${h} Uhr, im Schnitt ${ct(mean(rise))} überm Tagestief`, `Spitzen meist gegen ${h} Uhr, im Schnitt ${ct(mean(rise))} über dem Tagestief`)}</span>`;
+  return `<div class="facts"><div>${say(`Spitza meischtens geg ${h} Uhr, im Schnitt ${ct(mean(rise))} überm Tagestief`, `Spitzen meist gegen ${h} Uhr, im Schnitt ${ct(mean(rise))} über dem Tagestief`)}.</div></div>`;
 }
 
 let anaMemo = {}, vOpen = false;
-document.addEventListener("toggle", (e) => { if (e.target.id === "vMore") vOpen = e.target.open; }, true);
+document.addEventListener("toggle", (e) => { if (e.target.id === "vMore") vOpen = e.target.open; if (e.target.id === "repOlder") repOpen = e.target.open; }, true);
 function renderAnalysis() {
   if (!view || view.error) return;
   const elA = $("#analysis");
   if (!elA && !$("#when")) return;
   if (view.live || !view.base) {
     noonCtx = null; anaSum = null; renderWhen();
-    if (elA) elA.innerHTML = `<div class="card notice" style="margin-top:6px"><span class="ic">📈</span><div>Verlauf, beste Tankzeit und Wochenreports gibt es für Orte im Datengebiet der App.</div></div>`;
+    if (elA) elA.innerHTML = `<div class="card notice"><span class="ic">${ico("chart")}</span><div>Verlauf, beste Tankzeit und Wochenreports gibt es für Orte im Datengebiet der App.</div></div>`;
     return;
   }
   const cache = baseCache[view.base.id];
   if (!cache?.history) {
     renderWhen();
-    if (elA) elA.innerHTML = `<div class="skel" style="height:120px;margin-top:6px"></div><div class="skel" style="height:260px"></div>`;
+    if (elA) elA.innerHTML = `<div class="skel" style="height:120px"></div><div class="skel" style="height:260px"></div>`;
     return;
   }
   const ids = view.stations.map((s) => s.id), key = `${view.base.id}|${fuel}|${ids.join()}`;
@@ -145,20 +158,21 @@ function renderAnalysis() {
   if (sum?.trend != null && $("#heroPills") && !$("#heroPills .trend"))
     $("#heroPills").insertAdjacentHTML("beforeend", pill(sum.trend, `Woche ${ct(sum.trend)}`, "trend"));
   if (!elA) return;
-  if (!sum) { elA.innerHTML = `<div class="card empty"><div class="bigic">📈</div><b>${say("No koi Verlauf", "Noch kein Verlauf")}</b><p>${say("Für dui Sorte ond den Umkreis gibt's no z'wenig Daten.", "Für diese Sorte und diesen Umkreis gibt es noch zu wenige Daten.")}</p></div>`; return; }
-  let h = `<div class="sec" style="margin-top:6px"><h2>${sum.days >= 6 ? say("Die letschde 7 Täg", "Letzte 7 Tage") : say("Bis etz gsammelt", "Bisher gesammelt")}</h2><span class="sub">${FUELS[fuel]} · ${radius} km</span></div>
+  if (!sum) { elA.innerHTML = `<div class="card empty">${ico("chart", "bigic")}<b>${say("No koi Verlauf", "Noch kein Verlauf")}</b><p>${say("Für dui Sorte ond den Umkreis gibt's no z'wenig Daten.", "Für diese Sorte und diesen Umkreis gibt es noch zu wenige Daten.")}</p></div>`; return; }
+  let h = `<div class="sec first"><h2>${sum.days >= 6 ? say("Die letschde 7 Täg", "Letzte 7 Tage") : say("Bis etz gsammelt", "Bisher gesammelt")}</h2><span class="sub">${FUELS[fuel]} · ${radius} km</span></div>
     <div class="stats">
       <div class="card stat"><span class="eyebrow">Ø Preis</span><span class="v">${eur(sum.mean)}</span>${sum.trend != null ? pill(sum.trend, `${ct(sum.trend)} ggü. Vorwoche`) : ""}</div>
-      <div class="card stat"><span class="eyebrow">Tiefstpreis</span><span class="v">${eurX(sum.lo.v)}</span><span class="sub lo2">${esc(byId(sum.lo.id)?.brand || "Tankstelle")}<br>${esc(fmtTime(sum.lo.t))}</span></div>
+      <div class="card stat"><span class="eyebrow">Tiefstpreis</span><span class="v">${price(sum.lo.v)}</span><span class="sub lo2">${esc(byId(sum.lo.id)?.brand || "Tankstelle")}<br>${esc(fmtTime(sum.lo.t))}</span></div>
     </div>
-    <div class="card chartcard"><div class="t">Durchschnittspreis</div><div class="s">Alle Tankstellen im Umkreis, stündlich</div>
+    <div class="card chartcard"><div class="t">Durchschnittspreis<span class="tv">${say("zletscht", "zuletzt")} ${eur(sum.series.at(-1)?.[1])}</span></div><div class="s">Alle Tankstellen im Umkreis, stündlich</div>
       ${lineChart([{ name: "Ø im Umkreis", pts: sum.series }], { peaks: true })}
-      <div class="legend"><span><i class="kr pkk"></i>${say("Tageshöchschtwert", "Tageshöchstwert")}</span>${peakNote(sum.series)}</div>
+      <div class="legend"><span><i class="kr pkk hi"></i>${say("höchschter Wert", "höchster Wert")}</span><span><i class="kr pkk lo"></i>${say("niedrigschter Wert", "niedrigster Wert")}</span></div>
+      ${peakNote(sum.series)}
       ${tbl(["Tag", "Ø", "Tief", "Hoch"], dailyRows(sum.series))}</div>`;
   if (sum.days > 1) {
     h += `<div class="card chartcard"><div class="t">Preis nach Uhrzeit</div><div class="s">${say("Abweichung vom Tagesschnitt der jeweiligen Tankstelle", "Abweichung vom Tagesmittel der jeweiligen Tankstelle")}</div>
       ${devBars(sum.hourAvg, sum.bestHour)}
-      <div class="legend"><span><i class="kr" style="background:var(--lo)"></i>günstiger</span><span><i class="kr" style="background:var(--hi)"></i>teurer</span><span>▼ jetzt</span></div>
+      <div class="legend"><span><i class="kr lo"></i>günstiger</span><span><i class="kr hi"></i>teurer</span><span><i class="nw"></i>jetzt</span></div>
       ${sum.bestWd != null ? `<div class="facts"><div>${say(`Am billigschde meischtens am <b>${WD_SCHW[sum.bestWd]}</b>.`, `Günstigster Wochentag: <b>${WD_LONG[sum.bestWd]}</b>.`)}</div></div>` : ""}
       ${tbl(["Uhrzeit", "Abweichung"], Object.keys(sum.hourAvg).map(Number).sort((a, b) => a - b).map((hh) => [`${hh}–${hh + 1} Uhr`, ct(sum.hourAvg[hh])]))}</div>`;
   }
@@ -168,16 +182,24 @@ function renderAnalysis() {
     const s = byId(r.id);
     return `<button class="item" data-detail="${esc(r.id)}"><div class="badge rank">${i + 1}</div><div class="info">
       <div class="name"><span>${esc(s?.brand ?? "Tankstelle")}</span></div><div class="addr">${km(s?.dist)} · ${esc(s?.place ?? "")}, ${esc(s?.street ?? "")}</div></div>
-      <div class="p"><b>${priceR(r.mean)}</b><div class="d">Ø Woche</div></div>${CHEV}</button>`;
+      <div class="p"><b>${priceR(r.mean)}</b></div></button>`;
   }).join("") + `</div>`;
   elA.innerHTML = h;
 }
 
 // ---- Wochenreport anzeigen (funktioniert auch bei privatem Repository)
+// Die Reports liegen fertig im Daten-Repo; hier bekommen auch ältere das Aussehen der App (gleiche Farben, Linien statt Kästen)
+const REPORT_CSS = `:root{--bg:#fff;--fg:#16171a;--muted:#5e6066;--card:transparent;--line:#e6e5e1;--grid:#e6e5e1;--axis:#cfcec8;--lo:#1f66c1;--hi:#c9302c;--acc:#16171a}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1012;--fg:#f2f2f0;--muted:#a0a3a9;--line:#282a2e;--grid:#282a2e;--axis:#43464c;--lo:#6aa6f2;--hi:#f08078;--acc:#f2f2f0}}
+body{font-size:15px;line-height:1.45;max-width:640px;padding:20px 20px 40px}h1{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.2;text-wrap:balance}
+h2{font-size:20px;font-weight:600;letter-spacing:-.015em;margin:0 0 10px}h3{font-size:17px;font-weight:600}.sub{font-size:13px;margin:6px 0 0}b,th{font-weight:600}
+section,.fazit{background:none;border-radius:0;box-shadow:none;border-top:1px solid var(--line);margin:22px 0 0;padding:22px 0 0}.fazit ul{padding-left:18px}.fazit li{margin:6px 0}
+.kpis{grid-template-columns:1fr 1fr;gap:16px 24px}.line{stroke:var(--fg);stroke-width:1.75}table{font-size:13px}th{color:var(--muted);font-weight:400}th,td{padding:8px 6px 8px 0}td.n,th.n{white-space:nowrap}
+@media (max-width:480px){.chart{overflow:visible}.chart text{font-size:19px}}`;
 async function openReport(file) {
   try {
     const html = await fetchData(file, true);
-    $("#repFrame").srcdoc = SW() ? html : html.replace(/<html\b/, '<html class="hoch"');
+    $("#repFrame").srcdoc = (SW() ? html : html.replace(/<html\b/, '<html class="hoch"')).replace("</style>", () => REPORT_CSS + "</style>");
     $("#report").classList.add("open");
     try { window.history.pushState({ r: 1 }, ""); } catch {}
   } catch (e) { toast("Report konnte nicht geladen werden: " + e.message, 5000); }

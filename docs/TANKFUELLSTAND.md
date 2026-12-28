@@ -20,7 +20,7 @@ Entschieden (alle Rückfragen mit „ja“ beantwortet):
 
 ## 2. Bedienung
 
-- Knopf neben dem Ort (`#btnLevel`): zeigt ⛽ und den gewählten Stand (¾, ½, ¼, Reserve) oder „–“. Im E-Modus zeigt er 🔋.
+- Knopf neben dem Ort (`#btnLevel`): zeigt eine kleine Tankanzeige und den gewählten Stand (¾, ½, ¼, Reserve), ohne Auswahl das Wort „Füllstand“. Im E-Modus zeigt er einen Akku bzw. „Akkustand“. Im Bereich Route steht er stattdessen als Zeile „Tank“ bzw. „Akku“ im Formular (`[data-lvlopen]`).
 - Tippen öffnet die Auswahl (`#dlgLevel`) mit je einer Zeile pro Stand: Füllanzeige, **fehlende Menge** und **Reichweite** (z. B. „≈ 25 l · reicht 357 km“). Ein Tipp wählt und schließt, „Nicht angeben“ löscht die Auswahl.
 - Auf Preise, Route und im E-Modus derselbe Knopf; die Beschriftung der Ersparnis nennt immer Menge und Stand: „Ersparnis 2,13 € **bei 25 l (½)** ggü. Ø“.
 
@@ -90,13 +90,13 @@ Der Tank-Rat („Wann tanken?“) nutzt dieselbe Menge V und die Restreichweite:
 3. Vor 12 Uhr (Preise steigen mittags im Mittel, gemessen aus dem Verlauf) → „vor 12 Uhr tanken spart ≈ X €“ mit X = mittlerer Anstieg × V.
 4. Sonst → „kein Grund zu warten, du tankst ≈ V l“.
 
-Ohne Auswahl steht dort ein Hinweis, dass der Knopf ⛽ die Rechnung genauer macht.
+Ohne Auswahl steht dort ein Hinweis, dass die Angabe die Rechnung genauer macht.
 
 ### 3.6 Route
 
 - Spritkosten der Strecke bleiben unverändert (Strecke × Verbrauch).
 - **Nachtanken inkl. Umweg** je Tankstelle: Preis × (V + Umweg-km × v ÷ 100); der Umweg kommt aus der echten Streckenführung (nicht aus der Luftlinie).
-- Unter der Strecke steht eine Zeile: „⛽ ½ · nachtanken ≈ 25 l · Reichweite ≈ 357 km · Tankstopp in den ersten ≈ 321 km“ (letzteres nur bei Reichweite unter 400 km).
+- Unter der Strecke steht eine Zeile: „½ · nachtanken ≈ 25 l · Reichweite ≈ 357 km · Tankstopp in den ersten ≈ 321 km“ (letzteres nur bei Reichweite unter 400 km).
 
 ### 3.7 E-Modus
 

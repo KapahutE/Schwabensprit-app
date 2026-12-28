@@ -55,19 +55,21 @@ function radiusHint(c) {
 }
 
 // ---- Ortswahl (Dialog): Standort · Regeladresse · Adresse eingeben · zuletzt benutzt · Radius
+const paintRadius = () => { $("#radiusVal").textContent = `${radius} km`; $("#inRadius").style.setProperty("--p", (radius - 1) / 24); };   // --p: gefüllter Teil des Reglers
+const paintHint = () => { const rh = radiusHint(center()); $("#radiusHint").textContent = rh.txt; $("#radiusHint").classList.toggle("warn", rh.warn); };
 let locChanged = false;
 const sameLoc = (a, b) => a && b && Math.abs(a.lat - b.lat) < 0.0006 && Math.abs(a.lng - b.lng) < 0.0006;
 function renderLocDialog() {
-  const h = homeAddr(), rec = recentList(), c = center();
+  const h = homeAddr(), rec = recentList();
   $("#optGps").classList.toggle("on", loc.mode === "gps");
   $("#optHome").hidden = !h;
   if (h) { $("#homeName").textContent = h.label; $("#optHome").classList.toggle("on", loc.mode === "home"); }
   $("#recentGroup").hidden = !rec.length;
-  $("#locRecent").innerHTML = rec.map((p, i) => `<button class="opt ${loc.mode === "place" && sameLoc(p, loc) ? "on" : ""}" data-recent="${i}"><div class="ic pl">⌖</div>
-    <div class="t"><div>${esc(p.label)}</div>${p.sub ? `<div class="sub">${esc(p.sub)}</div>` : ""}</div><span class="check">✓</span></button>`).join("");
+  $("#locRecent").innerHTML = rec.map((p, i) => `<button class="opt ${loc.mode === "place" && sameLoc(p, loc) ? "on" : ""}" data-recent="${i}"><div class="ic">${ico("pin")}</div>
+    <div class="t"><div>${esc(p.label)}</div>${p.sub ? `<div class="sub">${esc(p.sub)}</div>` : ""}</div><span class="check">${ico("check")}</span></button>`).join("");
   $("#btnSetHome").hidden = !((loc.mode === "gps" || loc.mode === "place") && okPt(loc) && !sameLoc(h, loc));
-  $("#inRadius").value = radius; $("#radiusVal").textContent = `${radius} km`;
-  const rh = radiusHint(c); $("#radiusHint").textContent = rh.txt; $("#radiusHint").classList.toggle("warn", rh.warn);
+  $("#inRadius").value = radius; paintRadius();
+  paintHint();
 }
 function setLoc(l) {
   loc = l; locChanged = true;
@@ -100,12 +102,12 @@ $("#searchForm").addEventListener("submit", async (e) => {
   const q = $("#inSearch").value.trim(), btn = $("#searchForm button");
   if (!q || btn.disabled) return;
   btn.disabled = true;
-  $("#searchResults").innerHTML = `<div class="sub" style="padding:8px 4px">Suche …</div>`;
+  $("#searchResults").innerHTML = `<div class="sub hintline">Suche …</div>`;
   try {
     const res = await geoSearch(q);
     $("#searchResults").innerHTML = res.length ? res.map((x, i) =>
-      `<button class="opt" data-hit="${i}"><div class="ic pl">⌖</div><div class="t"><div>${esc(x.label)}</div><div class="sub">${esc(x.sub)}</div></div></button>`).join("")
-      : `<div class="sub" style="padding:8px 4px">Nichts gefunden.</div>`;
+      `<button class="opt" data-hit="${i}"><div class="ic">${ico("pin")}</div><div class="t"><div>${esc(x.label)}</div><div class="sub">${esc(x.sub)}</div></div></button>`).join("")
+      : `<div class="sub hintline">Nichts gefunden.</div>`;
     $("#searchResults").onclick = (ev) => {
       const b = ev.target.closest("[data-hit]"); if (!b) return;
       const x = res[b.dataset.hit], p = { lat: x.lat, lng: x.lng, label: hitLabel(x), sub: x.sub.split(", ").slice(0, 2).join(", ") };
@@ -113,7 +115,7 @@ $("#searchForm").addEventListener("submit", async (e) => {
       $("#searchResults").innerHTML = ""; $("#inSearch").value = "";
       setLoc({ mode: "place", lat: p.lat, lng: p.lng, label: p.label });
     };
-  } catch { $("#searchResults").innerHTML = `<div class="sub" style="padding:8px 4px">Suche gerade nicht möglich.</div>`; }
+  } catch { $("#searchResults").innerHTML = `<div class="sub hintline">Suche gerade nicht möglich.</div>`; }
   finally { btn.disabled = false; }
 });
 // aktuellen Standort oder gesuchte Adresse als Regeladresse merken
@@ -126,8 +128,8 @@ $("#btnSetHome").addEventListener("click", () => {
 });
 $("#inRadius").addEventListener("input", (e) => {
   radius = Number(e.target.value); store.set("radius", String(radius));
-  $("#radiusVal").textContent = `${radius} km`; locChanged = true;
-  const rh = radiusHint(center()); $("#radiusHint").textContent = rh.txt; $("#radiusHint").classList.toggle("warn", rh.warn);
+  paintRadius(); locChanged = true;
+  paintHint();
 });
 $("#btnLocDone").addEventListener("click", () => $("#dlgLoc").close());
 $("#dlgLoc").addEventListener("close", () => { if (locChanged) load(); });
@@ -160,19 +162,19 @@ async function homeSearch() {
   const q = $("#inHomeQ").value.trim(), btn = $("#btnHomeSearch");
   if (!q || btn.disabled) return;
   btn.disabled = true;
-  $("#homeHits").innerHTML = `<div class="sub" style="padding:8px 4px">Suche …</div>`;
+  $("#homeHits").innerHTML = `<div class="sub hintline">Suche …</div>`;
   try {
     const res = await geoSearch(q);
     $("#homeHits").innerHTML = res.length ? res.map((x, i) =>
-      `<button type="button" class="opt" data-homehit="${i}"><div class="ic pl">⌖</div><div class="t"><div>${esc(x.label)}</div><div class="sub">${esc(x.sub)}</div></div></button>`).join("")
-      : `<div class="sub" style="padding:8px 4px">Nichts gefunden.</div>`;
+      `<button type="button" class="opt" data-homehit="${i}"><div class="ic">${ico("pin")}</div><div class="t"><div>${esc(x.label)}</div><div class="sub">${esc(x.sub)}</div></div></button>`).join("")
+      : `<div class="sub hintline">Nichts gefunden.</div>`;
     $("#homeHits").onclick = (ev) => {
       const b = ev.target.closest("[data-homehit]"); if (!b) return;
       const x = res[b.dataset.homehit];
       homeDraft = { lat: x.lat, lng: x.lng, label: hitLabel(x) };
       $("#homeHits").innerHTML = ""; $("#inHomeQ").value = ""; paintHomeSetting();
     };
-  } catch { $("#homeHits").innerHTML = `<div class="sub" style="padding:8px 4px">Suche gerade nicht möglich.</div>`; }
+  } catch { $("#homeHits").innerHTML = `<div class="sub hintline">Suche gerade nicht möglich.</div>`; }
   finally { btn.disabled = false; }
 }
 $("#btnHomeSearch").addEventListener("click", homeSearch);

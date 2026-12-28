@@ -2,6 +2,21 @@
 
 Neueste zuerst. Die Versionsnummer der App (`?v=…`, siehe `tools/version.js`) steht in den Einstellungen unter „Anzeige-Diagnose“.
 
+## 28.12.2026 – Neue Gestaltung
+Ein durchgehendes Blatt statt vieler Kästen: Schrift, Weißraum und feine Linien gliedern, der Preis steht vorn. Gold heißt nur noch „hier tippen“, Blau/Grau/Rot nur noch günstig/mittel/teuer.
+- **Preise:** Säulenpreise sehen überall gleich aus (1,82⁹ €, auch in Diagrammen und Meldungen). Das Preisniveau steht als kleine Marke am Preis (unten günstig, Mitte mittel, oben teuer; Lage und Farbe) statt als Farbrahmen am Logo. Favoriten stehen nach „Wann tanka?“. Name und Preis sitzen in allen Listen auf einer Grundlinie.
+- **Kopf:** Ortsname ohne interne Kennung („Leinfelden · 10 km“), „Füllstand“ bzw. „Akkustand“ statt eines Strichs, Datenstand unter dem Namen.
+- **Kurz nach 12 Uhr:** kurzer Hinweis statt eines Absatzes; über dem Preis steht der Stand („Am billigschde · Stand 11:48 Uhr“) und der grüne Punkt erscheint erst wieder mit neuen Preisen.
+- **Details:** Eine geschlossene Tankstelle zeigt „–“ statt dreimal „geschlossen“. Bei 24 Stunden entfällt der Abschnitt Öffnungszeiten (steht schon oben).
+- **Route:** Der Füllstand steht als dritte Zeile im Formular (Start/Ziel, Abfahrt, Tank bzw. Akku). „geschlossen“ steht nicht mehr mit einer widersprüchlichen Uhrzeit („bis 22:00“) zusammen.
+- **Verlauf:** Durchschnittspreis beschriftet nur den höchsten und den niedrigsten Wert; Wochenreports mit Zeitraum, die letzten vier, dann „Ältere“, und im Aussehen der App (hell und dunkel). „ggü. Vorwoche“ läuft nicht mehr über.
+- **Strom:** Filter in zwei Zeilen (Leistung, Sortieren) plus eine Zeile für „Ohne belegte“ und Ladekarte. „Preise in €/kWh“ steht einmal über der Liste; fehlt dort jede Belegungsmeldung, steht das auch nur einmal dort statt in jeder Zeile (in den Details je Anschluss). Kosten je 100 km im Vergleich nebeneinander.
+- **Einstellungen:** Mein Auto · Regeladresse · Anzeige · Daten & GitHub (eingeklappt, sobald eingerichtet), Abbrechen/Speichern immer sichtbar. Dialoge öffnen als Blatt von unten.
+- **Symbole:** ein Satz Linien-Symbole in `index.html` statt Emojis. „Bewegung reduzieren“ wird beachtet.
+- **Behoben:** Der Hinweis zum nutzbaren Radius in der Ortswahl blieb leer, wenn man sie öffnete, bevor die Gebiete geladen waren (`js/regel.js`). Die Karte blitzte im Dunkelmodus beim Öffnen hell auf (`app.css`).
+
+**Tests:** ESLint ohne Befund, Unit 139/139, Strecke 24/24, Browser iPhone 109/109, Android 110/110, Bangkok 109/109. Angepasst sind nur Prüfungen, die das alte Aussehen festschrieben (Großbuchstaben, „–“, Emojis, „Base H“ im Ortsknopf, aufgeklappte Datenfelder, Füllstand im Formular der Route).
+
 ## 28.12.2026 – Sechs Darstellungsfehler behoben
 - **Route:** Der Tauschknopf ⇅ sitzt wieder rechts zwischen Start und Ziel (eine Regel für Tippflächen hob seine Position auf, seit 17.10.).
 - **Spritbüchle „Ohne Beleg“:** kein leeres Belegbild mehr. `hidden` gilt jetzt überall, auch wenn eine Regel `display` setzt (`app.css`).

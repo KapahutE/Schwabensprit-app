@@ -1,6 +1,6 @@
 // Schwabensprit – E-Modus: „Meine Ladekarte“ (eigene Preise je kWh für Ladekarte/App, z. B. EnBW mobility+).
 //
-// Die Preise gibt es nirgends offen – sie sind eine EIGENEINGABE und werden überall als solche gekennzeichnet (💳),
+// Die Preise gibt es nirgends offen – sie sind eine EIGENEINGABE und werden überall als solche gekennzeichnet (Zusatz „Karte“),
 // nie als Betreiberpreis. Zwei voneinander unabhängige Sicherungen sorgen dafür, dass falsche oder veraltete Eingaben
 // nicht unbemerkt Empfehlungen bestimmen:
 //   1. Prüfung bei der Eingabe: harte Grenzen, Plausibilität (üblicher Bereich, DC ≥ AC, Abstand zu den Direktpreisen in der
@@ -77,8 +77,8 @@ const Karte = (() => {
   // ---- Dialog
   const statusChip = (c) => {
     const l = level(c);
-    return l === "ok" ? `<span class="evst ok">✓ bestätigt ${ago(c)}</span>` : l === "due" ? `<span class="evst busy">⚠ bitte prüfen · bestätigt ${ago(c)}</span>`
-      : `<span class="evst out">⛔ abgelaufen – wird nicht angewendet</span>`;
+    return l === "ok" ? `<span class="evst ok">${ico("check")}bestätigt ${ago(c)}</span>` : l === "due" ? `<span class="evst busy">${ico("warn")}bitte prüfen · bestätigt ${ago(c)}</span>`
+      : `<span class="evst out">${ico("x")}abgelaufen – wird nicht angewendet</span>`;
   };
   function formHtml() {
     const c = cards.find((x) => x.id === editing) || {};
@@ -90,35 +90,35 @@ const Karte = (() => {
         <div><label for="cdHpc">ab 150 kW <span class="small">(optional)</span></label><input id="cdHpc" inputmode="decimal" placeholder="0,69" value="${v("hpc")}"></div></div>
       <label for="cdOps">Nur bei Betreibern <span class="small">(optional, mit Komma, z. B. „enbw, ionity“ – leer = überall)</span></label>
       <input id="cdOps" placeholder="leer = an allen Stationen" value="${esc(c.ops || "")}" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <label class="check"><input id="cdOn" type="checkbox" ${c.on === false ? "" : "checked"}> <span>Preise dieser Karte anwenden</span></label>
+      <label class="check"><span>Preise dieser Karte anwenden</span> <input id="cdOn" type="checkbox" ${c.on === false ? "" : "checked"}></label>
       <div class="cardmsg" id="cdMsg" role="alert"></div>
-      <div class="row"><button class="btn" type="button" data-card="save">Speichern</button><button class="btn secondary" type="button" data-card="cancel">Abbrechen</button></div></div>`;
+      <div class="row two"><button class="btn secondary" type="button" data-card="cancel">Abbrechen</button><button class="btn" type="button" data-card="save">Speichern</button></div></div>`;
   }
   function bodyHtml() {
     const h = [`<p class="small">Zahlst du mit Ladekarte oder App? Trage hier <b>deine</b> Preise ein – die App zeigt sie neben dem Direktpreis des Betreibers.
-      Sie sind eine <b>Eigeneingabe</b> (💳), nicht vom Betreiber bestätigt, und gelten nur in Deutschland (Euro).</p>
-      <p class="small cardrules">🔒 <b>So bleibt es richtig:</b> Jede Eingabe wird geprüft (mögliche Werte, Plausibilität, Abgleich mit den Preisen in deiner Umgebung) und von dir bestätigt.
+      Sie sind eine <b>Eigeneingabe</b> (Zusatz „Karte“), nicht vom Betreiber bestätigt, und gelten nur in Deutschland (Euro).</p>
+      <details class="tbl"><summary>So bleibt es richtig</summary><p class="small">Jede Eingabe wird geprüft (mögliche Werte, Plausibilität, Abgleich mit den Preisen in deiner Umgebung) und von dir bestätigt.
       Nach ${CONFIRM_DAYS} Tagen fragt die App nach, ob die Preise noch stimmen; nach ${EXPIRE_DAYS} Tagen ohne Bestätigung werden sie <b>nicht mehr angewendet</b>.
-      Zusätzlich warnt die App, wenn deine Karte an vielen Stationen teurer ist als Direktzahlung.</p>`];
-    if (!cards.length && editing !== "new") h.push(`<div class="card empty" style="margin:10px 0"><b>Noch keine Karte</b></div>`);
+      Zusätzlich warnt die App, wenn deine Karte an vielen Stationen teurer ist als Direktzahlung.</p></details>`];
+    if (!cards.length && editing !== "new") h.push(`<div class="card empty">${ico("card", "bigic")}<b>Noch keine Karte</b></div>`);
     for (const c of cards) h.push(`<div class="cardrow${c.on ? "" : " off"}"><div class="cr-t"><b>${esc(c.name)}</b>${c.on ? "" : ` <span class="tag">aus</span>`}
         <div class="sub">${esc(prices(c))}${c.ops ? ` · nur: ${esc(c.ops)}` : ""}</div><div>${statusChip(c)}</div></div>
-        <div class="cr-a"><button class="btn secondary" type="button" data-card="ok" data-id="${esc(c.id)}">Stimmt noch ✓</button>
+        <div class="cr-a"><button class="btn secondary" type="button" data-card="ok" data-id="${esc(c.id)}">Stimmt noch</button>
           <button class="btn secondary" type="button" data-card="edit" data-id="${esc(c.id)}">Ändern</button>
-          <button class="iconx" type="button" data-card="del" data-id="${esc(c.id)}" aria-label="Karte löschen">×</button></div></div>`);
+          <button class="iconx" type="button" data-card="del" data-id="${esc(c.id)}" aria-label="Karte löschen">${ico("x")}</button></div></div>`);
     if (editing) h.push(formHtml());
-    else if (cards.length < MAX_CARDS) h.push(`<button class="btn secondary block" type="button" data-card="new" style="margin-top:10px">+ Karte hinzufügen</button>`);
+    else if (cards.length < MAX_CARDS) h.push(`<button class="btn secondary block" type="button" data-card="new">${ico("plus")}Karte hinzufügen</button>`);
     const lg = cards.flatMap((c) => (c.log || []).map((l) => ({ ...l, n: c.name }))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12);
-    if (lg.length) h.push(`<details class="tbl" style="margin-top:12px"><summary>Verlauf der Eingaben</summary><table>${lg.map((l) => `<tr><td>${esc(new Date(l.at).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" }))}</td><td>${esc(l.n)}: ${esc(l.t)}</td></tr>`).join("")}</table></details>`);
+    if (lg.length) h.push(`<details class="tbl"><summary>Verlauf der Eingaben</summary><table>${lg.map((l) => `<tr><td>${esc(new Date(l.at).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" }))}</td><td>${esc(l.n)}: ${esc(l.t)}</td></tr>`).join("")}</table></details>`);
     return h.join("");
   }
-  const paintDlg = () => { $("#cardBody").innerHTML = bodyHtml(); };
+  const paintDlg = () => { $("#cardBody").innerHTML = bodyHtml(); $("#btnCardClose").parentElement.hidden = !!editing; };   // im Formular nur „Abbrechen | Speichern“
   function open() { editing = null; paintDlg(); $("#dlgCard").showModal(); }
   function changed() { try { statusSet(); } catch {} Karte.onChange?.(); }
   function statusText() {
-    if (!cards.length) return "Keine Karte eingetragen";
+    if (!cards.length) return "keine";
     const worst = cards.some((c) => level(c) === "expired") ? "expired" : cards.some((c) => level(c) === "due") ? "due" : "ok";
-    return `${cards.length} Karte${cards.length > 1 ? "n" : ""} · ${worst === "ok" ? "✓ bestätigt" : worst === "due" ? "⚠ bitte prüfen" : "⛔ abgelaufen"}`;
+    return `${cards.length} Karte${cards.length > 1 ? "n" : ""} · ${worst === "ok" ? "bestätigt" : worst === "due" ? "bitte prüfen" : "abgelaufen"}`;
   }
   const statusSet = () => { const el = $("#cardStat"); if (el) el.textContent = statusText(); };
   function confirmCard(c) {
@@ -164,16 +164,16 @@ const Karte = (() => {
       if (!c.on) continue;
       const l = level(c);
       if (l === "ok") continue;
-      h += `<div class="card notice warnbox"><span class="ic">${l === "expired" ? "⛔" : "⚠️"}</span><div><b>${l === "expired" ? `Karte „${esc(c.name)}“ wird nicht mehr angewendet` : `Stimmen die Preise deiner Karte „${esc(c.name)}“ noch?`}</b><br>
+      h += `<div class="card notice warnbox"><span class="ic">${ico("warn")}</span><div><b>${l === "expired" ? `Karte „${esc(c.name)}“ wird nicht mehr angewendet` : `Stimmen die Preise deiner Karte „${esc(c.name)}“ noch?`}</b><br>
         ${l === "expired" ? `Seit ${days(c)} Tagen nicht bestätigt (nach ${EXPIRE_DAYS} Tagen schaltet die App sie ab, damit keine veralteten Preise Empfehlungen bestimmen).` : `Zuletzt bestätigt ${ago(c)} – die App fragt alle ${CONFIRM_DAYS} Tage nach.`}
-        <div class="row" style="margin-top:10px"><button class="btn" data-cardok="${esc(c.id)}">Stimmt noch ✓</button><button class="btn secondary" data-cardopen>Prüfen / ändern</button></div></div></div>`;
+        <div class="row"><button class="btn secondary" data-cardok="${esc(c.id)}">Stimmt noch</button><button class="btn secondary" data-cardopen>Prüfen / ändern</button></div></div></div>`;
     }
     if (stats && stats.n >= 3 && (stats.bad >= 3 && stats.bad / stats.n >= 0.3))
-      h += `<div class="card notice warnbox"><span class="ic">🔎</span><div><b>Deine Karte ist hier oft teurer als Direktzahlung</b><br>An ${stats.bad} von ${stats.n} Stationen liegt der Kartenpreis über dem Direktpreis des Betreibers – meist ein Zeichen, dass eine Eingabe nicht (mehr) stimmt.
-        <div class="row" style="margin-top:10px"><button class="btn secondary" data-cardopen>Eingaben prüfen</button></div></div></div>`;
+      h += `<div class="card notice warnbox"><span class="ic">${ico("search")}</span><div><b>Deine Karte ist hier oft teurer als Direktzahlung</b><br>An ${stats.bad} von ${stats.n} Stationen liegt der Kartenpreis über dem Direktpreis des Betreibers – meist ein Zeichen, dass eine Eingabe nicht (mehr) stimmt.
+        <div class="row"><button class="btn secondary" data-cardopen>Eingaben prüfen</button></div></div></div>`;
     else if (stats && stats.n >= 3 && stats.low >= 3 && stats.low / stats.n >= 0.3)
-      h += `<div class="card notice"><span class="ic">🔎</span><div><b>Deine Karte ist hier auffällig günstig</b><br>An ${stats.low} von ${stats.n} Stationen liegt der Kartenpreis weniger als halb so hoch wie der Direktpreis. Stimmt das?
-        <div class="row" style="margin-top:10px"><button class="btn secondary" data-cardopen>Eingaben prüfen</button></div></div></div>`;
+      h += `<div class="card notice"><span class="ic">${ico("search")}</span><div><b>Deine Karte ist hier auffällig günstig</b><br>An ${stats.low} von ${stats.n} Stationen liegt der Kartenpreis weniger als halb so hoch wie der Direktpreis. Stimmt das?
+        <div class="row"><button class="btn secondary" data-cardopen>Eingaben prüfen</button></div></div></div>`;
     return h;
   }
   setTimeout(statusSet, 0);

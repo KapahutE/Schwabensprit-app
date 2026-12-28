@@ -26,6 +26,8 @@ function levelGet(kind) {
 const levelSet = (kind, k) => store.setJ(LVL_KEY[kind], k ? { k, at: Date.now() } : null);
 const levelText = (k) => LEVELS.find((l) => l.k === k)?.t || "–";
 
+const levelName = (k) => k === "res" ? levelText(k) : `${levelText(k)} voll`;
+
 // Tankgröße/Akkugröße und Verbrauch je Art
 const evCap = () => { const v = parseFloat(String(store.get("kwh", "30")).replace(",", ".")); return v > 0 && v <= 200 ? v : 30; };
 const evCons = () => { const v = parseFloat(String(store.get("evcons", "18")).replace(",", ".")); return v > 3 && v <= 60 ? v : 18; };
@@ -39,10 +41,13 @@ const qty = (v) => fmtNum(v, Math.abs(v - Math.round(v)) < 0.05 ? 0 : 1);   // 2
 const needTxt = (kind = "fuel") => { const g = levelGet(kind); return `${qty(NEED(kind))} ${kind === "ev" ? "kWh" : "l"}${g ? ` (${levelText(g.k)})` : ""}`; };
 
 // ---- Anzeige: Knopf neben dem Ort und Auswahl
+const lvlGauge = (k, kind = lvlKind()) => `<span class="gauge${kind === "ev" ? " ev" : ""}" style="--f:${k === "res" ? 0.18 : k || 0}"></span>`;
 function renderLevelChip() {
   const b = $("#btnLevel"); if (!b) return;
   const kind = lvlKind(), g = levelGet(kind);
-  $("#lvlIcon").textContent = kind === "ev" ? "🔋" : "⛽"; $("#lvlLabel").textContent = g ? levelText(g.k) : "–";
+  // Zeichen: Anzeige mit dem gewählten Stand; ohne Auswahl das Symbol und das Wort „Füllstand“ statt eines Strichs
+  $("#lvlIcon").innerHTML = g || kind === "ev" ? lvlGauge(g?.k ?? "", kind) : `<svg class="i"><use href="#i-fuel"/></svg>`; $("#lvlIcon").dataset.kind = kind;
+  $("#lvlLabel").textContent = g ? levelText(g.k) : kind === "ev" ? "Akkustand" : "Füllstand";
   b.classList.toggle("set", !!g);
   b.setAttribute("aria-label", `${kind === "ev" ? "Akkustand" : "Tankfüllstand"}: ${g ? levelText(g.k) : "nicht angegeben"} – ändern`);
 }
@@ -52,18 +57,18 @@ function paintLevel() {
   $("#lvlHint").textContent = ev
     ? `Ersparnis und Ladekosten rechnen mit der Menge, die zum vollen Akku (${fmtNum(cap, 0)} kWh) fehlt. Gilt ${LEVEL_DAYS} Tage.`
     : `Ersparnis und Kosten rechnen mit der Menge, die zum vollen Tank (${fmtNum(cap, 0)} l) fehlt. Reserve = ${RESERVE_KM} km Restreichweite. Gilt ${LEVEL_DAYS} Tage.`;
-  const row = (k, name, sub, icon) => `<button class="opt ${(g?.k ?? "") === k ? "on" : ""}" data-lvlk="${k}" aria-pressed="${(g?.k ?? "") === k}"><div class="ic gg">${icon}</div>
-    <div class="t"><div>${name}</div><div class="sub">${sub}</div></div><span class="check">✓</span></button>`;
-  const gauge = (f, cls = "") => `<span class="gauge ${cls}" style="--f:${f}"></span>`;
+  const row = (k, name, sub, icon) => `<button class="opt ${(g?.k ?? "") === k ? "on" : ""}" data-lvlk="${k}" aria-pressed="${(g?.k ?? "") === k}"><div class="ic">${icon}</div>
+    <div class="t"><div>${name}</div><div class="sub">${sub}</div></div><span class="check">${ico("check")}</span></button>`;
   $("#lvlOpts").innerHTML = LEVELS.map((l) => {
     const need = levelNeed(cap, cons, l.k), range = levelRange(cap, cons, l.k);
-    return row(l.k, l.t,
-      `≈ ${qty(need)}\u00a0${u} · reicht ${fmtNum(range, 0)}\u00a0km`, gauge(l.k === "res" ? 0.08 : l.k, l.k === "res" ? "res" : ""));
-  }).join("") + row("", "Nicht angeben", `wie bisher · rechnet mit ${fmtNum(cap, 0)} ${u}`, gauge(0));
+    return row(l.k, levelName(l.k),
+      `≈ ${qty(need)}\u00a0${u} ${ev ? "laden" : "tanken"} · reicht ${fmtNum(range, 0)}\u00a0km`, lvlGauge(l.k, kind));
+  }).join("") + row("", "Nicht angeben", `wie bisher · rechnet mit ${fmtNum(cap, 0)}\u00a0${u}`, lvlGauge("", kind));
 }
 function levelChanged() { renderLevelChip(); if (typeof render === "function") render(); }
 document.addEventListener("click", (e) => {
-  if (e.target.closest("#btnLevel")) { paintLevel(); $("#dlgLevel").showModal(); return; }
+  if (e.target.closest("#btnLevel,[data-lvlopen]")) {   // neben dem Ort bzw. im Formular der Route
+    paintLevel(); $("#dlgLevel").showModal(); return; }
   const o = e.target.closest("[data-lvlk]");
   if (o) { levelSet(lvlKind(), o.dataset.lvlk || null); $("#dlgLevel").close(); levelChanged(); }
 });

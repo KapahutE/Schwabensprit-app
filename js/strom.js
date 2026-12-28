@@ -238,7 +238,7 @@ const Strom = (() => {
     const i = favs.findIndex((f) => same(f, s));
     if (i >= 0) { favs.splice(i, 1); toast(say("Aus de Favorita gnomma.", "Aus den Favoriten entfernt.")); }
     else if (favs.length >= FAV_MAX) return toast(`Höchstens ${FAV_MAX} Favoriten – erst einen entfernen.`, 4000);
-    else { favs.unshift({ op: s.op, lat: s.lat, lng: s.lng, brand: s.brand, place: s.place }); toast(say("★ Als Favorit gmerkt.", "★ Als Favorit gemerkt.")); loadFavs(); }
+    else { favs.unshift({ op: s.op, lat: s.lat, lng: s.lng, brand: s.brand, place: s.place }); toast(say("Als Favorit gmerkt.", "Als Favorit gemerkt.")); loadFavs(); }
     saveFavs();
   }
   // Favoriten außerhalb des Umkreises: kleine Suche (100 m) um die Station – findet sie auch, wenn sich ihre Kennung geändert hat
@@ -268,14 +268,14 @@ const Strom = (() => {
     return h.regular_hours.some((r) => +r.weekday === wd && t >= mm(r.period_begin) && (t < mm(r.period_end) || r.period_end === "24:00" || r.period_end === "00:00"));
   }
   const ct2 = (v) => eur2s(v) + " €/kWh";
-  const stand = () => S.at ? `<i></i>⚡ ${S.fromCache ? "Gespeichert · " : ""}Stand ${esc(ago(new Date(S.at).toISOString()))}` : "";
+  const stand = () => S.at ? `<i></i>${S.fromCache ? "Gespeichert · " : ""}Stand ${esc(ago(new Date(S.at).toISOString()))}` : "";
   // Kosten je 100 km mit dem günstigsten Preis – und zum Vergleich Sprit (Median der Tankstellen hier, wenn Preisdaten geladen sind)
   const EVC = () => evCons();
   function per100Html(e) {
     if (e == null) return "";
     const fs = view?.stations ? view.stations.filter((s) => hasPrice(s)).map((s) => s[fuel]) : [];
     const fp = fs.length >= 3 ? median(fs) : null;
-    return `<p class="quip">🔋 ≈ ${eur2(e * EVC())} je 100 km (${fmtNum(EVC(), 0)} kWh/100 km)${fp ? ` · Sprit ≈ ${eur2(fp * CONS())} (${FUELS[fuel]} Ø ${eurX(fp)}, ${fmtNum(CONS(), 1)} l/100 km)` : ""}</p>`;
+    return `<dl class="kv"><div><dt>Strom je 100 km</dt><dd>≈ ${eur2(e * EVC())}</dd><dd class="sub">${fmtNum(EVC(), 0)} kWh</dd></div>${fp ? `<div><dt>${FUELS[fuel]} je 100 km</dt><dd>≈ ${eur2(fp * CONS())}</dd><dd class="sub">${fmtNum(CONS(), 1)} l, Ø ${eur(fp)}</dd></div>` : ""}</dl>`;
   }
   const lvOf = (priced) => {
     const med = median(priced.map((v) => v.e));
@@ -287,12 +287,16 @@ const Strom = (() => {
   const apple = (s) => `https://maps.apple.com/directions?destination=${s.lat.toFixed(6)},${s.lng.toFixed(6)}&mode=driving`;
   const avail = (v) => v.out ? `<span class="evst out">gestört</span>` : !v.known ? `<span class="evst unk">Belegung unbekannt${v.stale ? " (nicht aktuell)" : ""}</span>`
     : v.full ? `<span class="evst busy">belegt</span>` : `<span class="evst ok">${v.free} von ${v.all} frei</span>`;
-  const power = (v) => `${v.dc ? "⚡ DC" : "AC"} ${fmtNum(v.kw, v.kw % 1 ? 1 : 0)} kW`;
+  // In den Listen: Belegung nur, wenn sie bekannt ist – das Übrige sagt ein Satz über der Liste (unkNote)
+  const availShort = (v) => !v.out && !v.known ? "" : avail(v);
+  const LEGEND = () => LV_LEGEND.replace("± 1 ct", "± 3 ct");
+  const unkNote = (list) => !list.length ? "" : `<p class="small listnote">Preise in €/kWh${list.some((v) => v.known || v.out) ? "" : " · Belegung meldet hier gerade kein Betreiber"}</p>`;
+  const power = (v) => `${v.dc ? "DC" : "AC"} ${fmtNum(v.kw, v.kw % 1 ? 1 : 0)} kW`;
   function tariffText(v) {
     if (v.e == null) return "";
     const p = [`${ct2(v.e)}`];
-    if (v.flat > 0) p.push(`${eur2s(v.flat)} € Startgebühr`);
-    if (v.tp > 0) p.push(`${eur2s(v.tp)} €/Min.${v.tfrom ? ` ab ${v.tfrom >= 60 && v.tfrom % 60 === 0 ? v.tfrom / 60 + " Std." : v.tfrom + " Min."}` : ""} Zeitpreis`);
+    if (v.flat > 0) p.push(`${eur2s(v.flat)}\u00a0€ Startgebühr`);
+    if (v.tp > 0) p.push(`${eur2s(v.tp)}\u00a0€/Min.${v.tfrom ? ` ab ${v.tfrom >= 60 && v.tfrom % 60 === 0 ? v.tfrom / 60 + " Std." : v.tfrom + " Min."}` : ""} Zeitpreis`);
     return p.join(" · ");
   }
   const sessionCost = (v) => v.e == null ? null : v.e * KWH() + v.flat;
@@ -315,10 +319,10 @@ const Strom = (() => {
     return `<div class="rtitem${open ? " open" : ""}" id="${idp}${esc(s.id)}">
       <button class="item evi${v.out || v.open === false || v.far ? " closed" : ""}" data-evst="${esc(s.id)}" aria-expanded="${open}">
         ${badge(s, lv(v))}
-        <div class="info"><div class="name"><span>${esc(s.brand)}</span>${isFav(s) ? `<span class="favstar">★</span>` : ""}</div>
-          <div class="addr">${where ?? km(s.dist)} · ${power(v)} · ${esc(s.place)}</div>
-          <div class="addr">${avail(v)}${v.open === false ? " · <span class=\"evst out\">geschlossen</span>" : ""}</div></div>
-        <div class="p">${v.e != null ? `<b>${eur2s(v.e)}</b><div class="d">€/kWh${v.src === "card" ? " 💳" : ""}</div><div class="d">${v.far ? say("net erreichbar", "außer Reichweite") : d && d > 0.0049 ? ct(d) : "günstigste"}</div>` : `<div class="d">${noPrice(v)}</div>`}</div>
+        <div class="info"><div class="name"><span>${esc(s.brand)}</span>${isFav(s) ? STAR : ""}</div>
+          <div class="addr">${where ?? km(s.dist)} · ${power(v)} · ${esc(where ? s.place : s.street || s.place)}</div>
+          ${availShort(v) || v.open === false ? `<div class="addr">${[availShort(v), v.open === false ? `<span class="evst out">geschlossen</span>` : ""].filter(Boolean).join(" · ")}</div>` : ""}</div>
+        <div class="p">${v.e != null ? `<b>${eur2s(v.e)}<span class="vh"> €/kWh</span></b>${v.src === "card" ? `<div class="d">mit Karte</div>` : ""}<div class="d">${v.far ? say("net erreichbar", "außer Reichweite") : cheapestE == null ? "€/kWh" : d && d > 0.0049 ? ct(d) : "günstigste"}</div>` : `<div class="d">${noPrice(v)}</div>`}</div>
       </button>${open ? detailHtml(v, ctx) : ""}</div>`;
   }
   function detailHtml(v, ctx) {
@@ -340,27 +344,30 @@ const Strom = (() => {
       <div class="sub">${esc(s.street)}${s.plz || s.place ? ", " : ""}${esc((s.plz + " " + s.place).trim())}${hrs ? " · " + hrs : ""}<br>
         Betreiber: ${esc(s.op)}${s.phone ? ` · <a href="tel:${esc(s.phone.replace(/[^+\d]/g, ""))}">${esc(s.phone)}</a>` : ""}${cost != null ? `<br>≈ ${eur2(cost)} für ${fmtNum(KWH(), 0)} kWh (${costNote}) · ≈ ${eur2(v.e * EVC())} je 100 km` : ""}<br>
         <span class="small">Quelle: ${esc(SRC[s.src] || s.src)}${s.upd ? ` · Belegung ${esc(ago(s.upd))}` : ""}</span></div>
-      <div class="row"><a class="btn" href="${esc((ctx?.gmaps || gmaps)(s))}" target="_blank" rel="noopener">${NAV} ${ctx ? "Ladestopp (Google Maps)" : "Route (Google Maps)"}</a>
+      <div class="row"><a class="btn" href="${esc((ctx?.gmaps || gmaps)(s))}" target="_blank" rel="noopener">${NAV}${ctx ? "Ladestopp (Google Maps)" : "Route (Google Maps)"}</a>
         ${mapAlt((ctx?.apple || apple)(s), s)}
         <button class="btn secondary" data-evmap="${esc(s.id)}">Auf Karte</button>
-        <button class="btn secondary" data-evfav="${esc(s.id)}" aria-pressed="${isFav(s)}">${isFav(s) ? "★ Favorit" : "☆ Favorit"}</button></div></div>`;
+        <button class="btn secondary" data-evfav="${esc(s.id)}" aria-pressed="${isFav(s)}">${ico("star", isFav(s) ? "f" : "")}Favorit</button></div></div>`;
   }
   // Kartenzeile je Anschlussgruppe: klar als Eigeneingabe gekennzeichnet, mit Warnung, wenn sie teurer als der Direktpreis ist
   function cardLine(v, g) {
     const cd = Karte.best(v.s, [g.k]);
     if (!cd) return "";
     const dir = g.t && g.t[0] != null ? g.t[0] : null, bad = dir != null && cd.p > dir + 0.005;
-    return `<div class="evt evc${bad ? " bad" : ""}">💳 ${esc(cd.card.name)}: <b>${Karte.f2(cd.p)} €/kWh</b> <span class="small">Eigeneingabe · bestätigt ${esc(Karte.ago(cd.card))}</span>${bad ? `<br>⚠ teurer als Direktzahlung – Eingabe prüfen` : ""}</div>`;
+    return `<div class="evt evc${bad ? " bad" : ""}">${ico("card")}<span>${esc(cd.card.name)}: <b>${Karte.f2(cd.p)} €/kWh</b> <span class="small">Eigeneingabe · bestätigt ${esc(Karte.ago(cd.card))}</span>${bad ? `<br>teurer als Direktzahlung – Eingabe prüfen` : ""}</span></div>`;
   }
-  const NOTE = `Preise: Direktbezahlung (ohne Ladekarte/Fahrstromvertrag) laut Betreiber, inkl. MwSt. – mit Karte oder App oft anders; 💳 = deine eigene Eingabe unter „Meine Ladekarte“, nicht vom Betreiber bestätigt. Belegung zählt nur, wenn sie höchstens 2 Std. alt ist. Nicht jeder Betreiber meldet Preise.`;
+  const NOTE = `Preise: Direktbezahlung (ohne Ladekarte/Fahrstromvertrag) laut Betreiber, inkl. MwSt. – mit Karte oder App oft anders; „Karte“ = deine eigene Eingabe unter „Meine Ladekarte“, nicht vom Betreiber bestätigt. Belegung zählt nur, wenn sie höchstens 2 Std. alt ist; ohne Angabe ist sie unbekannt. Nicht jeder Betreiber meldet Preise.`;
   // Auswahl „welcher Preis zählt“ und Zugang zur Karte
+  const segHtml = (lbl, attr, cur, opts, cls = "") => `<div class="ctl"><span class="lbl">${lbl}</span><div class="seg mini ${cls}">${opts.map(([k, t, a]) => `<button class="${cur === k ? "on" : ""}" ${attr}="${k}" aria-pressed="${cur === k}"${a ? ` aria-label="${a}"` : ""}>${t}</button>`).join("")}</div></div>`;
+  const kwHtml = () => segHtml("Leistung ab", "data-evkw", S.minKw, KWS.map((k) => [k, k ? k : "Alle", k ? `mindestens ${k} kW` : "Alle Leistungen"]).map((x, i, a) => i === a.length - 1 ? [x[0], `${x[1]} kW`, x[2]] : x));
   const basisHtml = () => {
     const used = Karte.used().length, n = Karte.cards().length;
-    return `${used ? `<div class="chips evchips"><span class="lbl">Preis</span>${[["best", "Beste"], ["direct", "Direkt"], ["card", "💳 Karte"]].map(([k, t]) => `<button class="chip ${S.basis === k ? "on" : ""}" data-evbasis="${k}" aria-pressed="${S.basis === k}">${t}</button>`).join("")}</div>` : ""}
-      <div class="chips"><button class="chip" data-cardopen>💳 Meine Ladekarte${n ? " · " + esc(Karte.statusText()) : ""}</button></div>`;
+    return `${used ? segHtml("Preis", "data-evbasis", S.basis, [["best", "Bester"], ["direct", "Direkt"], ["card", "Karte"]]) : ""}
+      <div class="chips"><button class="chip ${S.hideBusy ? "on" : ""}" data-evbusy aria-pressed="${S.hideBusy}">${S.hideBusy ? ico("check") : ""}Ohne belegte</button>
+        <button class="chip" data-cardopen>${ico("card")}${n ? `<span><span class="vh">Meine Ladekarte: </span>${esc(Karte.statusText())}</span>` : "Meine Ladekarte"}</button></div>`;
   };
   const foreignNote = (list) => list.some((s) => s.country && s.country !== "DEU")
-    ? `<p class="small" style="margin:6px 4px 0">Außerhalb Deutschlands (z. B. Schweiz) gibt es Standorte und Belegung, aber keine Preise; Kartenpreise (Euro) gelten nur in Deutschland.</p>` : "";
+    ? `<p class="small listnote">Außerhalb Deutschlands (z. B. Schweiz) gibt es Standorte und Belegung, aber keine Preise; Kartenpreise (Euro) gelten nur in Deutschland.</p>` : "";
   const FOOT = () => `<p class="foot">Ladedaten: <a href="https://mobidata-bw.de/dataset/e-ladesaulen" target="_blank" rel="noopener">MobiData BW (OCPDB)</a> ·
     Lizenz: <a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">Datenlizenz Deutschland – Namensnennung 2.0</a> (bearbeitet: zusammengeführt, Preise umgerechnet) · Grundlage: Ladesäulenregister der Bundesnetzagentur · Preise und Belegung: Betreiber über <a href="https://mobilithek.info" target="_blank" rel="noopener">Mobilithek</a> (chargecloud, EcoMovement, EnBW) ·
     Karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`;
@@ -368,51 +375,48 @@ const Strom = (() => {
   let last = { list: [], lv: () => "mid", priced: [] };
   function bodyHtml() {
     const c = center();
-    if (!c) return `<div class="card empty"><div class="bigic">📍</div><b>${say("Ort wähla", "Ort wählen")}</b><p>${say("Für Ladestationen brauch i en Ort – oba links uffs Ortssymbol tippa.", "Für Ladestationen wird ein Ort gebraucht – oben auf den Ort tippen.")}</p></div>`;
-    if (S.busy && !S.stations.length) return `<div class="skel" style="height:220px;margin-top:6px"></div><div class="skel" style="height:300px"></div>`;
-    if (S.err && !S.stations.length) return `<div class="card notice warnbox"><span class="ic">⚠️</span><div><b>${say("Ladestationa gehet grad net", "Ladestationen gerade nicht verfügbar")}</b><br>${esc(S.err)}
-      <div class="row" style="margin-top:10px"><button class="btn" data-evreload>${say("Nomol versuche", "Erneut versuchen")}</button></div></div></div>`;
+    if (!c) return `<div class="card empty">${ico("pin", "bigic")}<b>${say("Ort wähla", "Ort wählen")}</b><p>${say("Für Ladestationen brauch i en Ort – oba links uffs Ortssymbol tippa.", "Für Ladestationen wird ein Ort gebraucht – oben auf den Ort tippen.")}</p></div>`;
+    if (S.busy && !S.stations.length) return `<div class="skel" style="height:220px"></div><div class="skel" style="height:300px"></div>`;
+    if (S.err && !S.stations.length) return `<div class="card notice warnbox"><span class="ic">${ico("warn")}</span><div><b>${say("Ladestationa gehet grad net", "Ladestationen gerade nicht verfügbar")}</b><br>${esc(S.err)}
+      <div class="row"><button class="btn secondary" data-evreload>${say("Nomol versuche", "Erneut versuchen")}</button></div></div></div>`;
     const { all, priced, list, stats } = rows(), lv = lvOf(priced);
     last = { list, lv, priced };
     const cheapest = priced.length ? [...priced].sort((a, b) => a.e - b.e || a.s.dist - b.s.dist)[0] : null;
     const med = median(priced.map((v) => v.e)), save = cheapest && med != null ? (med - cheapest.e) * KWH() : 0;
     let h = Karte.bannerHtml(stats);
-    if (S.err) h += `<div class="card notice warnbox"><span class="ic">⚠️</span><div>${esc(S.err)} – es werden die zuletzt geladenen Stationen gezeigt.</div></div>`;
-    if (S.tarErr && !priced.length) h += `<div class="card notice"><span class="ic">ℹ️</span><div>${say("D'Preis send grad net z'erreicha – d'Stationa sieht mr trotzdem.", "Die Preise sind gerade nicht erreichbar – die Stationen werden trotzdem gezeigt.")}</div></div>`;
+    if (S.err) h += `<div class="card notice warnbox"><span class="ic">${ico("warn")}</span><div>${esc(S.err)} – es werden die zuletzt geladenen Stationen gezeigt.</div></div>`;
+    if (S.tarErr && !priced.length) h += `<div class="card notice"><span class="ic">${ico("info")}</span><div>${say("D'Preis send grad net z'erreicha – d'Stationa sieht mr trotzdem.", "Die Preise sind gerade nicht erreichbar – die Stationen werden trotzdem gezeigt.")}</div></div>`;
     if (cheapest) {
       const s = cheapest.s;
-      h += `<section class="card hero evhero"><span class="eyebrow">${say("Am billigschde lada", "Günstigste Ladestation")} · ${radius > MAX_KM ? MAX_KM : radius} km</span>
-        <div class="pricerow"><div class="price">${eur2s(cheapest.e)}<span class="cur">€/kWh${cheapest.src === "card" ? " 💳" : ""}</span></div>
+      h += `<section class="card hero evhero"><span class="eyebrow">${say("Am billigschde lada", "Günstigste Ladestation")}${radius > MAX_KM ? ` · bis ${MAX_KM} km` : ""}</span>
+        <div class="pricerow"><div class="price">${eur2s(cheapest.e)}<span class="cur">€/kWh</span></div>
           ${priced.length > 1 && save > 0.005 ? `<div class="save"><span class="eyebrow">${say("Gspart", "Ersparnis")}</span><b>${eur2(save)}</b><span>bei ${needTxt("ev")} ggü. Ø</span></div>` : ""}</div>
         <div class="station">${badge(s, lv(cheapest), "lg")}<div style="min-width:0"><div class="where">${esc(s.brand)} · ${esc(s.place)}</div>
-          <div class="sub">${esc(s.street)} · ${km(s.dist)} · ${power(cheapest)}</div></div></div>
-        ${cheapest.src === "card" ? `<p class="quip">💳 Mit deiner Karte „${esc(cheapest.card.name)}“ – Eigeneingabe, bestätigt ${esc(Karte.ago(cheapest.card))}${cheapest.d != null ? ` · Direktzahlung hier: ${Karte.f2(cheapest.d)} €/kWh` : " · kein Direktpreis gemeldet"}</p>` : ""}
-        <div class="row" style="margin-top:8px">${avail(cheapest)}${priced.length > 1 && save > 0.005 ? pill(-(med - cheapest.e), `${ct(cheapest.e - med)} unter Ø`) : ""}</div>
+          <div class="sub">${km(s.dist)} · ${power(cheapest)} · ${esc(s.street)}</div></div></div>
+        ${cheapest.src === "card" ? `<p class="quip">${ico("card")}<span>Mit deiner Karte „${esc(cheapest.card.name)}“ – Eigeneingabe, bestätigt ${esc(Karte.ago(cheapest.card))}${cheapest.d != null ? ` · Direktzahlung hier: ${Karte.f2(cheapest.d)} €/kWh` : " · kein Direktpreis gemeldet"}</span></p>` : ""}
+        <div class="pills">${priced.length > 1 && save > 0.005 ? pill(-(med - cheapest.e), `${ct(med - cheapest.e).replace("+", "")} unter Ø`) : ""}<span class="pill plain">${avail(cheapest)}</span></div>
+        ${cheapest.flat > 0 || cheapest.tp > 0 ? `<p class="small evtar">zzgl. ${esc(tariffText(cheapest).split(" · ").slice(1).join(" · "))}</p>` : ""}
         ${per100Html(cheapest.e)}
-        ${cheapest.flat > 0 || cheapest.tp > 0 ? `<p class="quip">${esc(tariffText(cheapest))}</p>` : ""}
-        <div class="row two"><a class="btn" href="${esc(gmaps(s))}" target="_blank" rel="noopener">${NAV} Route</a>
+        <div class="row two"><a class="btn" href="${esc(gmaps(s))}" target="_blank" rel="noopener">${NAV}Route</a>
           <button class="btn secondary" data-evst="${esc(s.id)}" data-evgo>Details</button></div></section>`;
-    } else if (all.length) h += `<div class="card empty"><div class="bigic">💶</div><b>${say("Koi Preis gmeldet", "Keine Preise gemeldet")}</b><p>${say("Für dui Gegend meldet koi Betreiber Preis. D'Stationa sieht mr trotzdem.", "Für diese Gegend meldet kein Betreiber Preise. Die Stationen stehen unten.")}</p></div>`;
-    else h += `<div class="card empty"><div class="bigic">🔌</div><b>${say("Koi Ladestation", "Keine Ladestation")}</b><p>${say(`Im Umkreis vo ${Math.min(radius, MAX_KM)} km hot's koine – Radius größer macha.`, `Im Umkreis von ${Math.min(radius, MAX_KM)} km gibt es keine passende Ladestation – Radius vergrößern oder Filter lockern.`)}</p></div>`;
+    } else if (all.length) h += `<div class="card empty">${ico("euro", "bigic")}<b>${say("Koi Preis gmeldet", "Keine Preise gemeldet")}</b><p>${say("Für dui Gegend meldet koi Betreiber Preis. D'Stationa sieht mr trotzdem.", "Für diese Gegend meldet kein Betreiber Preise. Die Stationen stehen unten.")}</p></div>`;
+    else h += `<div class="card empty">${ico("plug", "bigic")}<b>${say("Koi Ladestation", "Keine Ladestation")}</b><p>${say(`Im Umkreis vo ${Math.min(radius, MAX_KM)} km hot's koine – Radius größer macha.`, `Im Umkreis von ${Math.min(radius, MAX_KM)} km gibt es keine passende Ladestation – Radius vergrößern oder Filter lockern.`)}</p></div>`;
     h += favHtml(lv);
     h += `<div class="sec"><h2>${say("Ladestationa", "Ladestationen")}</h2>
-      <div class="seg mini"><button data-evview="list" class="${S.view === "list" ? "on" : ""}">Liste</button><button data-evview="map" class="${S.view === "map" ? "on" : ""}">Karte</button></div></div>
-      <div class="chips evchips"><span class="lbl">${say("Leistung", "Leistung")}</span>${KWS.map((k) => `<button class="chip ${k === S.minKw ? "on" : ""}" data-evkw="${k}" aria-pressed="${k === S.minKw}">${k ? "≥ " + k + " kW" : "Alle"}</button>`).join("")}</div>
-      ${basisHtml()}
-      <div class="chips">${S.view === "list" ? `<button class="chip ${S.sort === "price" ? "on" : ""}" data-evsort="price">Nach Preis</button>
-        <button class="chip ${S.sort === "dist" ? "on" : ""}" data-evsort="dist">Nach Entfernung</button>
-        <button class="chip ${S.sort === "power" ? "on" : ""}" data-evsort="power">Nach Leistung</button>` : ""}
-        <button class="chip ${S.hideBusy ? "on" : ""}" data-evbusy aria-pressed="${S.hideBusy}">Ohne belegte</button></div>${LV_LEGEND.replace("± 1 ct zum Median", "± 3 ct zum Median")}`;
+      <div class="seg mini"><button data-evview="list" class="${S.view === "list" ? "on" : ""}" aria-pressed="${S.view === "list"}">Liste</button><button data-evview="map" class="${S.view === "map" ? "on" : ""}" aria-pressed="${S.view === "map"}">Karte</button></div></div>
+      ${kwHtml()}
+      ${S.view === "list" ? segHtml("Sortieren", "data-evsort", S.sort, [["price", "Preis", "Nach Preis"], ["dist", "Nähe", "Nach Entfernung"], ["power", "Leistung", "Nach Leistung"]]) : ""}
+      ${basisHtml()}${S.view === "list" ? unkNote(list) : LEGEND()}`;
     if (S.view === "map") h += `<div class="card mapcard" id="evmapslot"></div>`;
     else {
       const n = S.all ? 80 : 12;
       h += `<div class="list rtlist">` + list.slice(0, n).map((v) => itemHtml(v, lv, cheapest?.e ?? null)).join("");
       if (list.length > 12) h += `<button class="morebtn" data-evall>${S.all ? say("Weniger aazeige", "Weniger anzeigen") : say(`Älle ${list.length} aazeige`, `Alle ${list.length} anzeigen`)}</button>`;
       if (!list.length) h += `<div class="empty">${say("Nix gfunda – Filter lockera.", "Nichts gefunden – Filter lockern.")}</div>`;
-      h += `</div>`;
+      h += `</div>${LEGEND()}`;
     }
-    h += `<p class="small" style="margin:12px 4px 0">${NOTE}</p>${foreignNote(S.stations)}`;
-    if (S.cut || radius > MAX_KM) h += `<p class="small" style="margin:6px 4px 0">${radius > MAX_KM ? `Für Ladestationen gilt höchstens ${MAX_KM} km Umkreis. ` : ""}${S.cut ? "Sehr viele Stationen – es werden die nächsten gezeigt." : ""}</p>`;
+    h += `<p class="small listnote">${NOTE}</p>${foreignNote(S.stations)}`;
+    if (S.cut || radius > MAX_KM) h += `<p class="small listnote">${radius > MAX_KM ? `Für Ladestationen gilt höchstens ${MAX_KM} km Umkreis. ` : ""}${S.cut ? "Sehr viele Stationen – es werden die nächsten gezeigt." : ""}</p>`;
     return h + FOOT();
   }
   function favHtml(lv) {
@@ -420,9 +424,9 @@ const Strom = (() => {
     const rowsH = favs.map((f, i) => {
       const s = favStation(f), v = s ? stationView(s, 0) : null;
       return v ? itemHtml(v, lv, null, km(s.dist), null, "evf-")
-        : `<div class="rtitem"><div class="item closed"><div class="info"><div class="name"><span>${esc(f.brand)}</span></div><div class="addr">${esc(f.place)} · ${S.favSt.has(`${f.lat},${f.lng}`) ? "nicht mehr gefunden" : "lädt …"}</div></div><button class="iconx" data-evfavdel="${i}" aria-label="Favorit entfernen">×</button></div></div>`;
+        : `<div class="rtitem"><div class="item closed"><div class="info"><div class="name"><span>${esc(f.brand)}</span></div><div class="addr">${esc(f.place)} · ${S.favSt.has(`${f.lat},${f.lng}`) ? "nicht mehr gefunden" : "lädt …"}</div></div><button class="iconx" data-evfavdel="${i}" aria-label="Favorit entfernen">${ico("x")}</button></div></div>`;
     }).join("");
-    return `<div class="sec"><h2>★ ${say("Meine Ladestationa", "Meine Ladestationen")}</h2></div><div class="list rtlist">${rowsH}</div>`;
+    return `<div class="sec"><h2>${say("Meine Ladestationa", "Meine Ladestationen")}</h2></div><div class="list rtlist">${rowsH}</div>`;
   }
   function paint() {
     const el = $("#evBody");
@@ -504,8 +508,8 @@ const Strom = (() => {
   function render(t) {
     const main = $("#main");
     if (t === "verlauf") {
-      main.innerHTML = `<div class="card empty"><div class="bigic">⚡</div><b>${say("Verlauf gibt's bloß für Sprit", "Verlauf gibt es nur für Kraftstoff")}</b>
-        <p>${say("Ladepreis ändret sich selte ond werret net protokolliert. Schalt „⚡ Strom“ aus, dass d'Spritpreis-Auswertung siehsch.", "Ladepreise ändern sich selten und werden nicht aufgezeichnet. Mit „⚡ Strom“ wieder auf eine Kraftstoffsorte schalten, um die Auswertung der Spritpreise zu sehen.")}</p></div>`;
+      main.innerHTML = `<div class="card empty">${ico("bolt", "bigic")}<b>${say("Verlauf gibt's bloß für Sprit", "Verlauf gibt es nur für Kraftstoff")}</b>
+        <p>${say("Ladepreis ändret sich selte ond werret net protokolliert. Wähl obe wieder a Spritsort, no siehsch d'Auswertung vo de Spritpreis.", "Ladepreise ändern sich selten und werden nicht aufgezeichnet. Oben statt „Strom“ wieder eine Kraftstoffsorte wählen, um die Auswertung der Spritpreise zu sehen.")}</p></div>`;
       return;
     }
     if (!$("#evBody")) main.innerHTML = `<div id="evBody"></div>`;
@@ -561,7 +565,8 @@ const Strom = (() => {
     return near.map((x) => ({ ...x._v, along: x.alongKm, off: x.offKm, detour: x.detourKm, min: R.sec / 60 * (R.km ? x.alongKm / R.km : 0), far: !inReach(x.alongKm + x.offKm * ROAD, range) }));
   }
   const detTxt = (r) => r.off < 0.15 ? "direkt an der Strecke" : `${km(r.off)} abseits`;
-  const whereTxt = (r) => `${km(r.along)} · ≈ ${dur(Math.max(1, Math.round(r.min)))} · ${detTxt(r)}`;
+  const kurz = (m) => m < 60 ? `${m} Min.` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} Std.`;
+  const whereTxt = (r) => `${km(r.along)} · ≈ ${kurz(Math.max(1, Math.round(r.min)))} · ${detTxt(r)}`;
   function routeHtml(R, ctx) {
     RT.ctx = ctx;
     const rows = alongRows(R, ctx.corr), priced = rows.filter((r) => r.e != null && !r.far), lv = lvOf(priced), stats = cardStats(rows);
@@ -574,35 +579,32 @@ const Strom = (() => {
     const med = median(priced.map((r) => r.e)), save = cheapest && med != null ? (med - cheapest.e) * KWH() : 0;
     let h = Karte.bannerHtml(stats);
     if (RT.busy && RT.prog) h += `<div class="card notice"><span class="ic"><span class="spin-dot"></span></span><div>${say("Ladestationa am Weg werret gläda", "Ladestationen an der Strecke werden geladen")} … ${RT.prog.done} / ${RT.prog.total}</div></div>`;
-    else if (RT.err) h += `<div class="card notice warnbox"><span class="ic">⚠️</span><div>${esc(RT.err)}${rows.length ? " – es werden die bisher geladenen Stationen gezeigt." : ""}<div class="row" style="margin-top:10px"><button class="btn secondary" data-evreload>${say("Nomol versuche", "Erneut versuchen")}</button></div></div></div>`;
+    else if (RT.err) h += `<div class="card notice warnbox"><span class="ic">${ico("warn")}</span><div>${esc(RT.err)}${rows.length ? " – es werden die bisher geladenen Stationen gezeigt." : ""}<div class="row"><button class="btn secondary" data-evreload>${say("Nomol versuche", "Erneut versuchen")}</button></div></div></div>`;
     if (cheapest) {
       const s = cheapest.s;
       h += `<section class="card hero rthero evhero"><span class="eyebrow">${say("Am billigschde lada uff dr Strecke", "Günstigster Ladestopp an der Strecke")}</span>
-        <div class="pricerow"><div class="price">${eur2s(cheapest.e)}<span class="cur">€/kWh${cheapest.src === "card" ? " 💳" : ""}</span></div>
+        <div class="pricerow"><div class="price">${eur2s(cheapest.e)}<span class="cur">€/kWh</span></div>
           ${priced.length > 1 && save > 0.005 ? `<div class="save"><span class="eyebrow">${say("Gspart", "Ersparnis")}</span><b>${eur2(save)}</b><span>bei ${needTxt("ev")} ggü. Ø</span></div>` : ""}</div>
         <div class="station">${badge(s, lv(cheapest), "lg")}<div style="min-width:0"><div class="where">${esc(s.brand)} · ${esc(s.place)}</div>
           <div class="sub">${whereTxt(cheapest)} · ${power(cheapest)}</div></div></div>
-        ${cheapest.src === "card" ? `<p class="quip">💳 Mit deiner Karte „${esc(cheapest.card.name)}“ – Eigeneingabe, bestätigt ${esc(Karte.ago(cheapest.card))}${cheapest.d != null ? ` · Direktzahlung hier: ${Karte.f2(cheapest.d)} €/kWh` : " · kein Direktpreis gemeldet"}</p>` : ""}
-        <div class="row" style="margin-top:8px">${avail(cheapest)}</div>
+        ${cheapest.src === "card" ? `<p class="quip">${ico("card")}<span>Mit deiner Karte „${esc(cheapest.card.name)}“ – Eigeneingabe, bestätigt ${esc(Karte.ago(cheapest.card))}${cheapest.d != null ? ` · Direktzahlung hier: ${Karte.f2(cheapest.d)} €/kWh` : " · kein Direktpreis gemeldet"}</span></p>` : ""}
+        <div class="pills"><span class="pill plain">${avail(cheapest)}</span></div>
+        ${cheapest.flat > 0 || cheapest.tp > 0 ? `<p class="small evtar">zzgl. ${esc(tariffText(cheapest).split(" · ").slice(1).join(" · "))}</p>` : ""}
         ${per100Html(cheapest.e)}
-        ${cheapest.flat > 0 || cheapest.tp > 0 ? `<p class="quip">${esc(tariffText(cheapest))}</p>` : ""}
-        <div class="row two"><a class="btn" href="${esc(ctx.gmaps(s))}" target="_blank" rel="noopener">${NAV} Ladestopp</a>
+        <div class="row two"><a class="btn" href="${esc(ctx.gmaps(s))}" target="_blank" rel="noopener">${NAV}Ladestopp</a>
           <button class="btn secondary" data-evmap="${esc(s.id)}">${say("Uff dr Kart", "Auf Karte")}</button></div></section>`;
-    } else if (!RT.busy) h += `<div class="card empty"><div class="bigic">🔌</div><b>${say("Koi Preis gmeldet", "Keine Preise gemeldet")}</b><p>${rows.length ? say("Für d'Strecke meldet koi Betreiber Preis – d'Stationa sieht mr trotzdem.", "Für diese Strecke meldet kein Betreiber Preise. Die Stationen stehen unten.") : say(`Im Abstand vo ${ctx.corr} km hot's koine Ladestationa.`, `Im Abstand von ${ctx.corr} km gibt es keine passende Ladestation.`)}</p>
+    } else if (!RT.busy) h += `<div class="card empty">${ico("plug", "bigic")}<b>${say("Koi Preis gmeldet", "Keine Preise gemeldet")}</b><p>${rows.length ? say("Für d'Strecke meldet koi Betreiber Preis – d'Stationa sieht mr trotzdem.", "Für diese Strecke meldet kein Betreiber Preise. Die Stationen stehen unten.") : say(`Im Abstand vo ${ctx.corr} km hot's koine Ladestationa.`, `Im Abstand von ${ctx.corr} km gibt es keine passende Ladestation.`)}</p>
       ${!rows.length && ctx.corr < 5 ? `<button class="btn secondary" data-rtcorr="5">${say("Auf 5 km erweitera", "Auf 5 km erweitern")}</button>` : ""}</div>`;
     h += `<div class="card mapcard rtmapcard" id="rtmapslot"></div>`;
     h += `<div class="sec"><h2>${say("Ladestationa am Weg", "Ladestationen an der Strecke")}</h2><span class="sub">± ${ctx.corr} km</span></div>
-      <div class="chips evchips"><span class="lbl">Leistung</span>${KWS.map((k) => `<button class="chip ${k === S.minKw ? "on" : ""}" data-evkw="${k}" aria-pressed="${k === S.minKw}">${k ? "≥ " + k + " kW" : "Alle"}</button>`).join("")}</div>
-      ${basisHtml()}
-      <div class="chips"><button class="chip ${RT.sort === "route" ? "on" : ""}" data-evrsort="route">Nach Strecke</button>
-        <button class="chip ${RT.sort === "price" ? "on" : ""}" data-evrsort="price">Nach Preis</button>
-        <button class="chip ${RT.sort === "power" ? "on" : ""}" data-evrsort="power">Nach Leistung</button>
-        <button class="chip ${S.hideBusy ? "on" : ""}" data-evbusy aria-pressed="${S.hideBusy}">Ohne belegte</button></div>${LV_LEGEND.replace("± 1 ct zum Median", "± 3 ct zum Median")}`;
+      ${kwHtml()}
+      ${segHtml("Sortieren", "data-evrsort", RT.sort, [["route", "Strecke", "Nach Strecke"], ["price", "Preis", "Nach Preis"], ["power", "Leistung", "Nach Leistung"]])}
+      ${basisHtml()}${unkNote(list)}`;
     const n = RT.all ? 80 : 12;
     h += `<div class="list rtlist">` + list.slice(0, n).map((r) => itemHtml(r, lv, cheapest?.e ?? null, whereTxt(r), ctx)).join("");
     if (list.length > 12) h += `<button class="morebtn" data-evall>${RT.all ? say("Weniger aazeige", "Weniger anzeigen") : say(`Älle ${list.length} aazeige`, `Alle ${list.length} anzeigen`)}</button>`;
     if (!list.length && !RT.busy) h += `<div class="empty">${say("Nix gfunda – Filter lockera.", "Nichts gefunden – Filter lockern.")}</div>`;
-    h += `</div><p class="small" style="margin:12px 4px 0">${NOTE}</p>${foreignNote(rows.map((r) => r.s))}`;
+    h += `</div>${LEGEND()}<p class="small listnote">${NOTE}</p>${foreignNote(rows.map((r) => r.s))}`;
     return h;
   }
   function routeClick(el) {

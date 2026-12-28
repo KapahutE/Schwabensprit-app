@@ -4,7 +4,7 @@
 
 const FUELS = { e5: "Super E5", e10: "Super E10", diesel: "Diesel" };
 const WD = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
-// Auf Schwäbisch (abschaltbar unter ⚙): Tipps, Überschriften und kurze Hinweise. say(schwäbisch, hochdeutsch)
+// Auf Schwäbisch (abschaltbar in den Einstellungen): Tipps, Überschriften und kurze Hinweise. say(schwäbisch, hochdeutsch)
 const SW = () => store.get("dialect", "1") === "1";
 // Kosten des Nachtankens inkl. Hin- und Rückfahrt (Fahrstrecke ≈ 1,3 × Luftlinie); TANK = Tankgröße
 const num = (k, d, lo, hi) => Math.min(hi, Math.max(lo, Number(String(store.get(k, d)).replace(",", ".")) || Number(d)));
@@ -48,8 +48,9 @@ let bases = [], view = null, detailId = null, dataMode = null;
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const CHEV = `<svg class="chev" width="8" height="14" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
-const NAV = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.7 2.3a1 1 0 0 0-1.1-.2l-18 8a1 1 0 0 0 .1 1.9l7.4 2 2 7.4a1 1 0 0 0 1.9.1l8-18a1 1 0 0 0-.3-1.2z"/></svg>`;
+// Linien-Symbole aus dem Satz in index.html (<symbol id="i-…">)
+const ico = (n, cls = "") => `<svg class="i${cls ? " " + cls : ""}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const CHEV = ico("right", "chev"), NAV = ico("nav"), STAR = `<span class="favstar">${ico("star", "f")}</span>`;
 
 // Tatsächlich abgerufene Preise (und Belegpreise) genau wie an der Säule: 2,03⁹ €.
 // Errechnete Werte (Durchschnitte, Prognosen, Ersparnisse) kaufmännisch auf zwei Stellen: 2,035 → 2,04 €.
@@ -58,7 +59,8 @@ const priceN = (v) => { const s = v.toFixed(3).replace(".", ","); return `${s.sl
 const price = (v) => v == null ? "–" : priceN(v) + "\u00a0€";            // abgerufener Preis, genau
 const priceR = (v) => v == null ? "–" : eur2s(v) + "\u00a0€";            // errechneter Wert, gerundet
 const eur = (v) => v == null ? "–" : eur2s(v) + "\u00a0€";
-const eurX = (v) => v == null ? "–" : v.toFixed(3).replace(".", ",") + "\u00a0€";
+// Dasselbe Bild ohne HTML (Meldungen, Diagramme, Fließtext): hochgestellte Ziffer als Zeichen
+const eurX = (v) => { if (v == null) return "–"; const s = v.toFixed(3).replace(".", ","); return s.slice(0, -1) + "⁰¹²³⁴⁵⁶⁷⁸⁹"[+s.slice(-1)] + "\u00a0€"; };
 const ct = (v) => (v > 0.0005 ? "+" : v < -0.0005 ? "−" : "±") + Math.abs(v * 100).toFixed(1).replace(".", ",") + "\u00a0ct";
 const km = (d) => d == null ? "" : d.toFixed(1).replace(".", ",") + "\u00a0km";
 const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
@@ -86,6 +88,8 @@ const toast = (msg, ms = 3500) => {
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toast._t); if (ms) toast._t = setTimeout(() => t.classList.remove("show"), ms);
 };
+// Ortsname für die Anzeige: ohne die interne Kennung der Gebiete („Base H · Leinfelden“ → „Leinfelden“)
+const ortName = (label) => String(label ?? "").replace(/^(?:Base|Homebase) [^·]+ · (?=\S)/, "");
 const distKm = (a, b, c, d) => {
   const p = Math.PI / 180, x = Math.sin((c - a) * p / 2) ** 2 + Math.cos(a * p) * Math.cos(c * p) * Math.sin((d - b) * p / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(x));
@@ -467,17 +471,18 @@ const badge = (s, lv = "mid", cls = "") => {
   const t = initials(s?.brand), k = logoKey(s?.brand), has = LOGO_DOMAIN[k] && logos[k]?.ok;
   return `<div class="badge lv-${lv}${t.length > 2 ? " t3" : ""}${has ? " haslogo" : ""}${cls ? " " + cls : ""}"${LOGO_DOMAIN[k] ? ` data-logo="${esc(k)}"` : ""} aria-hidden="true">${has ? logoInner(k, t) : esc(t)}</div>`;
 };
-const pill = (d, text, cls = "") => `<span class="pill ${d < -0.0005 ? "lo" : d > 0.0005 ? "hi" : ""} ${cls}"><i></i>${text}</span>`;
+// Vergleichsangabe: Dreieck nach unten (blau) = günstiger, nach oben (rot) = teurer, Punkt = gleich – Form und Farbe sagen dasselbe
+const pill = (d, text, cls = "") => `<span class="pill ${d < -0.0005 ? "lo" : d > 0.0005 ? "hi" : ""} ${cls}"><i></i><span>${text}</span></span>`;
 const eur2 = (v) => eur2s(v) + "\u00a0€";
 const dayLabel = (t) => new Date(t).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
-const CLOCK = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
-const LV_LEGEND = `<div class="lvlegend"><span><i style="background:var(--lo)"></i>günstig</span><span><i style="background:var(--mid)"></i>mittel</span><span><i style="background:var(--hi)"></i>teuer</span><span>± 1 ct zum Median</span></div>`;
+// Preisniveau-Marke wie in den Listen: Lage (unten · Mitte · oben) und Farbe
+const LV_LEGEND = `<div class="lvlegend"><span><i class="lvm lo"></i>günstig</span><span><i class="lvm mid"></i>mittel</span><span><i class="lvm hi"></i>teuer</span><span>± 1 ct um die Mitte</span></div>`;
 // Jede Grafik bekommt eine Tabelle als gleichwertige Alternative
 const tbl = (head, rows) => rows.length ? `<details class="tbl"><summary>Werte als Tabelle</summary><table><tr>${head.map((x) => `<th>${x}</th>`).join("")}</tr>${rows.map((r) => `<tr>${r.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</table></details>` : "";
-const dailyRows = (pts) => {
+const dailyRows = (pts, exact) => {   // exact: Tief/Hoch sind echte Säulenpreise (eine Tankstelle), sonst errechnete Werte
   const days = {};
   pts.forEach(([t, v]) => { (days[new Date(t).toDateString()] ||= { t, vs: [] }).vs.push(v); });
-  return Object.values(days).map(({ t, vs }) => [dayLabel(t), eur(mean(vs)), eur(Math.min(...vs)), eur(Math.max(...vs))]);
+  return Object.values(days).map(({ t, vs }) => [dayLabel(t), eur(mean(vs)), (exact ? price : eur)(Math.min(...vs)), (exact ? price : eur)(Math.max(...vs))]);
 };
 
 const qlabel = (q) => { const f = (m) => `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, "0")}`; return `${f(q * 15)}–${f(q * 15 + 15)}`; };
@@ -486,13 +491,13 @@ function changeCard(c, title, sub) {
   if (!c || c.n < 5) return "";
   const rows = c.up.map((u, h) => [`${h}–${h + 1} Uhr`, u, c.down[h]]).filter((r) => r[1] || r[2]);
   return `<div class="card chartcard"><div class="t">${title}</div><div class="s">${sub}</div>${upDownChart(c.up, c.down)}
-    <div class="legend"><span><i class="kr" style="background:var(--hi)"></i>Erhöhungen</span><span><i class="kr" style="background:var(--lo)"></i>Senkungen</span></div>
+    <div class="legend"><span><i class="kr hi"></i>Erhöhungen</span><span><i class="kr lo"></i>Senkungen</span></div>
     <div class="facts">
-      ${c.topUp.length ? `<div><span class="arw hi">▲</span> Erhöhungen meist <b>${joinDe(c.topUp.map(qlabel))} Uhr</b>${c.avgUp ? ` · Ø ${ct(c.avgUp)}` : ""}</div>` : ""}
-      ${c.topDown.length ? `<div><span class="arw lo">▼</span> Senkungen meist <b>${joinDe(c.topDown.map(qlabel))} Uhr</b>${c.avgDown ? ` · Ø ${ct(c.avgDown)}` : ""}</div>` : ""}
+      ${c.topUp.length ? `<div><span class="arw hi"></span>Erhöhungen meist <b>${joinDe(c.topUp.map(qlabel))} Uhr</b>${c.avgUp ? ` · Ø ${ct(c.avgUp)}` : ""}</div>` : ""}
+      ${c.topDown.length ? `<div><span class="arw lo"></span>Senkungen meist <b>${joinDe(c.topDown.map(qlabel))} Uhr</b>${c.avgDown ? ` · Ø ${ct(c.avgDown)}` : ""}</div>` : ""}
       <div class="sub">Zugeordnet nach der Mitte des Zeitraums zwischen zwei Abrufen · ${c.n} Änderungen beobachtet · Ø ${c.perDay.toFixed(1).replace(".", ",")} pro Tankstelle und Tag</div>
     </div>
-    ${tbl(["Uhrzeit", "▲ Erhöhungen", "▼ Senkungen"], rows)}</div>`;
+    ${tbl(["Uhrzeit", "Erhöhungen", "Senkungen"], rows)}</div>`;
 }
 
 // ---- Bereiche (Leiste unten): Preise, Route, Verlauf, Tankbuch
@@ -526,7 +531,7 @@ function setTab(t, fromPop) {
 // ---- Darstellung
 function render() {
   document.body.dataset.tab = tab;
-  if (typeof renderLevelChip === "function") renderLevelChip();   // ⛽ bzw. 🔋 folgt der gewählten Art
+  if (typeof renderLevelChip === "function") renderLevelChip();   // Tank bzw. Akku folgt der gewählten Art
   document.querySelectorAll(".tbname").forEach((e) => { e.textContent = TB_NAME(); });
   document.querySelectorAll("#tabbar button").forEach((b) => {
     const on = b.dataset.tab === tab;
@@ -535,13 +540,14 @@ function render() {
   document.querySelectorAll("#seg button").forEach((b) => { const on = evMode ? b.dataset.f === "ev" : b.dataset.f === fuel; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
   const c = view?.center || (evMode ? center() : null);
   const rkm = evMode ? Math.min(radius, Strom.MAX_KM) : radius;
-  $("#locLabel").innerHTML = c ? `<span class="lt">${esc(c.label)}</span><span class="lr"> · ${rkm} km</span>` : "Ort wählen";
+  $("#locLabel").innerHTML = c ? `<span class="lt">${esc(ortName(c.label))}</span><span class="lr"> · ${rkm} km</span>` : "Ort wählen";
   $("#btnLoc").setAttribute("aria-label", c ? `${c.label} · ${rkm} km – Ort und Radius ändern` : "Ort und Radius wählen");
+  if ($("#dlgLoc").open) paintHint();   // Ortswahl vor dem Laden der Gebiete geöffnet: Hinweis zum Radius nachtragen
   const st = $("#stand");
   if (evMode && tab !== "tankbuch" && tab !== "route") st.innerHTML = "";   // Stand der Ladedaten setzt js/strom.js
   else if (view?.updated) {
     const age = (deNow() - wallOf(view.updated)) / 60000;
-    st.className = "stand" + (age < 20 ? " fresh" : age > 35 ? " old" : "");
+    st.className = "stand" + (age < 20 && !noonStale() ? " fresh" : age > 35 ? " old" : "");
     st.innerHTML = `<i></i>${view.live ? "Live · " : ""}${view.cachedAt ? "Gespeichert · " : ""}Stand ${esc(ago(view.updated))}${tzDiffMin() ? ` · deutsche Zeit` : ""}`;
   } else st.innerHTML = "";
   const main = $("#main");
@@ -555,11 +561,11 @@ function render() {
   if (!view) return;
   if (view.error) {
     main.innerHTML = view.error.setup
-      ? `<div class="card empty"><div class="bigic">🔑</div><b>Noch nicht eingerichtet</b><p>Trage deinen GitHub-Zugangsschlüssel ein, dann erscheinen hier die Preise.</p><button class="btn" id="btnSetup">Einrichten</button></div>`
-      : `<div class="card empty"><div class="bigic">⚠️</div><b>Daten konnten nicht geladen werden</b><p>${esc(view.error.message)} – zum Neuladen nach unten ziehen.</p></div>`;
+      ? `<div class="card empty">${ico("key", "bigic")}<b>Noch nicht eingerichtet</b><p>Trage deinen GitHub-Zugangsschlüssel ein, dann erscheinen hier die Preise.</p><button class="btn" id="btnSetup">Einrichten</button></div>`
+      : `<div class="card empty">${ico("warn", "bigic")}<b>Daten konnten nicht geladen werden</b><p>${esc(view.error.message)} – zum Neuladen nach unten ziehen.</p></div>`;
     return;
   }
-  if (view.deferred) { main.innerHTML = `<div class="skel" style="height:268px;margin-top:6px"></div><div class="skel" style="height:320px"></div>`; return; }
+  if (view.deferred) { main.innerHTML = `<div class="skel" style="height:300px"></div><div class="skel" style="height:320px"></div>`; return; }
   main.innerHTML = tab === "verlauf" ? verlaufHtml() : preiseHtml();
   if (tab === "preise") {
     renderFavs();
@@ -581,7 +587,7 @@ const chartBox = (svg, data) => {
 };
 const fmtNum = (v, d = 2) => v.toFixed(d).replace(".", ",");
 function barPath(x, y0, w, h, up) {
-  const r = Math.min(4, h, w / 2);
+  const r = Math.min(2, h, w / 2);
   if (up) { const y = y0 - h; return `M${x},${y0}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y0}Z`; }
   const y = y0 + h;
   return `M${x},${y0}V${y - r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y - r}V${y0}Z`;
@@ -592,32 +598,33 @@ function lineChart(series, opts = {}) {
   series = series.filter((x) => x.pts && x.pts.length);
   const main = series[0]?.pts;
   if (!main || main.length < 2) return `<div class="sub">Noch zu wenige Daten.</div>`;
-  const W = 340, H = 168, L = 44, R = 10, T = 16, B = 20;
+  const W = 350, H = opts.h || 176, L = 42, R = 6, T = 18, B = 22;
   const all = series.flatMap((x) => [...x.pts, ...(x.band || []).flatMap(([t, a, b]) => [[t, a], [t, b]])]);
   const t0 = Math.min(...all.map((p) => p[0])), t1 = Math.max(...all.map((p) => p[0]));
   let lo = Math.min(...all.map((p) => p[1])), hi = Math.max(...all.map((p) => p[1]));
   const step = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5].find((st) => (hi - lo) / st <= 4) || 1;
-  lo = Math.floor(lo / step + 1e-9) * step; hi = Math.ceil(hi / step - 1e-9) * step;
+  const pad = opts.peaks ? step * 0.45 : 0;   // Platz für die Beschriftung über dem höchsten und unter dem niedrigsten Wert
+  lo = Math.floor((lo - pad) / step + 1e-9) * step; hi = Math.ceil((hi + pad) / step - 1e-9) * step;
   if (hi - lo < step) hi = lo + step;
   const X = (t) => L + (t - t0) / (t1 - t0 || 1) * (W - L - R);
   const Y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
   let g = "";
   for (let v = lo; v <= hi + 1e-9; v += step) {
     const y = Y(v).toFixed(1);
-    g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text x="${L - 5}" y="${(+y + 3.5).toFixed(1)}" text-anchor="end">${eur2s(v)} €</text>`;
+    g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text x="0" y="${(+y + 3.5).toFixed(1)}">${eur2s(v)} €</text>`;
   }
   if (t1 - t0 > 864e5 * 1.2) {
     const d0 = new Date(t0); d0.setHours(24, 0, 0, 0);
     for (let d = d0; d.getTime() < t1; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
-      const x = X(d.getTime()).toFixed(1);
-      g += `<line class="gl" x1="${x}" x2="${x}" y1="${T}" y2="${H - B}"/><text x="${(+x + 3).toFixed(1)}" y="${H - 6}">${WD[(d.getDay() + 6) % 7]}</text>`;
+      const x = X(d.getTime()), nx = Math.min(t1, d.getTime() + 864e5), mid = (x + X(nx)) / 2;   // Wochentag mittig unter seinem Tag, angeschnittene Tage ohne
+      g += `<line class="tk" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${H - B}" y2="${H - B + 5}"/>${X(nx) - x > 18 ? `<text x="${mid.toFixed(1)}" y="${H - 5}" text-anchor="middle">${WD[(d.getDay() + 6) % 7]}</text>` : ""}`;
     }
   } else {
     const d0 = new Date(t0); d0.setMinutes(0, 0, 0);
     const stepH = Math.max(1, Math.ceil((t1 - t0) / 36e5 / 6));
     for (let d = new Date(d0.getTime() + 36e5); d.getTime() < t1; d = new Date(d.getTime() + stepH * 36e5)) {
       const x = X(d.getTime()).toFixed(1);
-      g += `<line class="gl" x1="${x}" x2="${x}" y1="${T}" y2="${H - B}"/><text x="${x}" y="${H - 6}" text-anchor="middle">${d.getHours()} Uhr</text>`;
+      g += `<line class="tk" x1="${x}" x2="${x}" y1="${H - B}" y2="${H - B + 5}"/><text x="${x}" y="${H - 5}" text-anchor="${W - R - x < 16 ? "end" : "middle"}">${d.getHours()} Uhr</text>`;
     }
   }
   g += `<line class="ax" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>`;
@@ -626,26 +633,26 @@ function lineChart(series, opts = {}) {
     g += `<path class="band" d="${path(x.band.map(([t, , b]) => [t, b]))}L${x.band.slice().reverse().map(([t, a]) => `${X(t).toFixed(1)},${Y(a).toFixed(1)}`).join("L")}Z"/>`;
   if (series.length === 1 && !series[0].cls) g += `<path class="area" d="${path(main)}L${X(main[main.length - 1][0]).toFixed(1)},${H - B}L${X(main[0][0]).toFixed(1)},${H - B}Z"/>`;
   if (series.some((x) => x.cls === "proj")) {
-    const xn = X(deNow());
-    if (xn > L && xn < W - R) g += `<line class="ax" x1="${xn.toFixed(1)}" x2="${xn.toFixed(1)}" y1="${T}" y2="${H - B}"/><text x="${(xn + 3).toFixed(1)}" y="${T - 4}">jetzt</text>`;
+    const xn = Math.max(L, X(deNow()));   // beginnt das Diagramm „jetzt“, steht die Marke an der Achse
+    if (xn < W - R) g += `<line class="ax now" x1="${xn.toFixed(1)}" x2="${xn.toFixed(1)}" y1="${T - 2}" y2="${H - B}"/><text x="${xn.toFixed(1)}" y="${T - 7}" text-anchor="${xn - L < 20 ? "start" : "middle"}">jetzt</text>`;
   }
   for (const x of [...series].reverse()) if (x.pts.length > 1) g += `<path class="ln ${x.cls || ""}" d="${path(x.pts)}"/>`;
   const [mt, mv] = opts.mark || main[main.length - 1];
   const lx = X(mt), right = lx < L + 60;
-  // Tageshöchstwerte beschriften (je Kalendertag der höchste Punkt), ohne den Endwert zu überdecken
+  g += `<circle class="dot" cx="${lx.toFixed(1)}" cy="${Y(mv).toFixed(1)}" r="4"/>`;
+  // Beschriftet werden nur der höchste und der niedrigste Wert (peaks) oder der markierte Punkt (markLabel)
   if (opts.peaks) {
-    const days = {};
-    for (const p of main) (days[new Date(p[0]).toDateString()] ||= []).push(p);
-    for (const d of Object.values(days)) {
-      const [t, v] = d.reduce((a, b) => b[1] > a[1] ? b : a), mid = median(d.map((p) => p[1]));
-      if (d.length < 6 || t === main[0][0] || v - mid < 0.015) continue;   // nur echte Spitzen (≥ 1,5 ct über dem Tagesmittel), nicht am angeschnittenen Rand
-      const x = X(t), y = Y(v);
-      if (t === mt || (Math.abs(x - lx) < 46 && Math.abs(y - Y(mv)) < 16)) continue;
-      g += `<circle class="pk" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5"/><text class="pkl" x="${Math.min(W - R, Math.max(L + 12, x)).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle">${eur2s(v)} €</text>`;
+    const hiP = main.reduce((a, b) => b[1] > a[1] ? b : a), loP = main.reduce((a, b) => b[1] < a[1] ? b : a);
+    for (const [[t, v], cls, dy] of [[hiP, "hi", -9], [loP, "lo", 16]]) {
+      const x = X(t), y = Math.min(H - B - 5, Y(v) + dy), near = Math.abs(x - lx) < 4 && Math.abs(Y(v) - Y(mv)) < 4;
+      g += `${near ? "" : `<circle class="pk ${cls}" cx="${x.toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3.5"/>`}<text class="lbl" x="${Math.min(W - R - 14, Math.max(L + 16, x)).toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${eur2s(v)} €</text>`;
     }
+  } else if (opts.markLabel) {
+    // über oder unter den Punkt – dorthin, wo die Linie nicht verläuft
+    const by = main.filter(([t]) => Math.abs(X(t) - (right ? lx + 30 : lx - 30)) <= 32).map((p) => p[1]), above = by.length ? mean(by) <= mv + 1e-9 : true;
+    const yy = (above && Y(mv) - 9 >= T + 4) || Y(mv) + 17 > H - B - 2 ? Y(mv) - 9 : Y(mv) + 17;
+    g += `<text class="lbl" x="${(right ? lx + 6 : Math.min(W - R, lx + 4)).toFixed(1)}" y="${yy.toFixed(1)}" text-anchor="${right ? "start" : "end"}">${opts.markLabel}</text>`;
   }
-  g += `<circle class="dot" cx="${X(mt).toFixed(1)}" cy="${Y(mv).toFixed(1)}" r="4"/>`;
-  g += `<text class="lbl" x="${(right ? lx + 7 : lx - 7).toFixed(1)}" y="${(Y(mv) - 8).toFixed(1)}" text-anchor="${right ? "start" : "end"}">${opts.markLabel || (series[0].exact ? eurX(mv).replace(" ", "\u00a0") : eur2s(mv) + "\u00a0€")}</text>`;
   g += `<line class="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" visibility="hidden"/>`;
   const times = [...new Set(series.flatMap((x) => x.pts.map((p) => p[0])))].sort((a, b) => a - b);
   const maps = series.map((x) => new Map(x.pts.map(([t, v]) => [t, v])));
@@ -655,7 +662,7 @@ function lineChart(series, opts = {}) {
       title: fmtTime(new Date(times[i])),
       rows: series.map((x, j) => {
         const v = maps[j].get(times[i]);
-        return v == null ? null : { value: x.cls === "proj" ? `≈ ${eurA(v)}` : x.exact ? eurX(v) : eur(v), label: x.name, k: x.cls === "ref" ? "var(--mid)" : "var(--lo)" };
+        return v == null ? null : { value: x.cls === "proj" ? `≈ ${eurA(v)}` : x.exact ? eurX(v) : eur(v), label: x.name, k: x.cls || "main" };
       }).filter(Boolean),
     }),
   });
@@ -663,10 +670,10 @@ function lineChart(series, opts = {}) {
 
 // Abweichung je Stunde: unter der Nulllinie günstiger (blau), darüber teurer (rot)
 function devBars(hourAvg, bestHour) {
-  const W = 340, H = 170, L = 4, R = 4, T = 18, B = 18, PB = H - B - 14;
-  const vals = Array.from({ length: 24 }, (_, i) => hourAvg[i] ?? null);
-  const m = Math.max(0.001, ...vals.filter((v) => v != null).map(Math.abs));
-  const zero = T + (PB - T) / 2, sc = (PB - T) / 2 / m, slot = (W - L - R) / 24, bw = Math.min(24, slot * 0.64), now = new Date(deNow()).getHours();
+  const W = 350, H = 150, L = 0, R = 0, T = 28, B = 20, PB = H - B - 16;
+  const vals = Array.from({ length: 24 }, (_, i) => hourAvg[i] ?? null), nn = vals.filter((v) => v != null);
+  const up = Math.max(0.001, ...nn), dn = Math.max(0.001, ...nn.map((v) => -v));   // Nulllinie nach den Werten: kein leerer Raum
+  const sc = (PB - T) / (up + dn), zero = T + up * sc, slot = (W - L - R) / 24, bw = Math.min(24, slot * 0.62), now = new Date(deNow()).getHours();
   let g = "";
   const xs = [];
   vals.forEach((v, i) => {
@@ -679,8 +686,12 @@ function devBars(hourAvg, bestHour) {
   if (bestHour != null && vals[bestHour] != null) {
     const v = vals[bestHour], y = v < 0 ? zero + Math.abs(v) * sc + 12 : zero - Math.abs(v) * sc - 4;
     g += `<text class="lbl" x="${Math.min(Math.max(xs[bestHour], 22), W - 22).toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${ct(v)}</text>`;
+    const wi = vals.indexOf(Math.max(...nn));
+    if (vals[wi] > 0.001) g += `<text class="lbl" x="${Math.min(Math.max(xs[wi], 22), W - 22).toFixed(1)}" y="${(zero - vals[wi] * sc - 5).toFixed(1)}" text-anchor="middle">${ct(vals[wi])}</text>`;
   }
-  g += `<path class="nowm" d="M${(xs[now] - 4).toFixed(1)},${T - 12} h8 l-4,6 z"/>`;
+  // „jetzt“ direkt über seiner Stunde; trägt sie schon eine Beschriftung, darüber
+  const nv = vals[now] ?? 0, nt = zero - Math.max(0, nv) * sc - 10 - (nv > 0 && nv === Math.max(...nn) ? 14 : 0);
+  g += `<path class="nowm" d="M${(xs[now] - 4).toFixed(1)},${nt.toFixed(1)} h8 l-4,6 z"/>`;
   return chartBox(`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Preisabweichung nach Uhrzeit">${g}</svg>`, {
     W, xs, hl: true,
     tip: (i) => ({
@@ -692,7 +703,7 @@ function devBars(hourAvg, bestHour) {
 
 // 24 Felder als Kurzfassung im Tipp: je kräftiger, desto größer die Abweichung
 function stripChart(hourAvg) {
-  const W = 340, H = 46, cw = W / 24, now = new Date(deNow()).getHours();
+  const W = 350, H = 46, cw = W / 24, now = new Date(deNow()).getHours();
   const vals = Array.from({ length: 24 }, (_, i) => hourAvg[i] ?? null);
   const m = Math.max(0.001, ...vals.filter((v) => v != null).map(Math.abs));
   let g = "";
@@ -700,10 +711,10 @@ function stripChart(hourAvg) {
   vals.forEach((v, i) => {
     const x = i * cw;
     xs.push(x + cw / 2);
-    if (v == null) { g += `<rect class="cell" data-i="${i}" x="${(x + 1).toFixed(1)}" y="14" width="${(cw - 2).toFixed(1)}" height="18" rx="3" fill="var(--seg)"/>`; return; }
+    if (v == null) { g += `<rect class="cell" data-i="${i}" x="${(x + 1).toFixed(1)}" y="14" width="${(cw - 2).toFixed(1)}" height="18" rx="2" fill="var(--fill)"/>`; return; }
     const a = 0.2 + 0.8 * Math.min(1, Math.abs(v) / m);
     const col = Math.abs(v) < 0.0015 ? "var(--mid)" : v < 0 ? "var(--lo)" : "var(--hi)";
-    g += `<rect class="cell" data-i="${i}" x="${(x + 1).toFixed(1)}" y="14" width="${(cw - 2).toFixed(1)}" height="18" rx="3" fill="${col}" fill-opacity="${a.toFixed(2)}"/>`;
+    g += `<rect class="cell" data-i="${i}" x="${(x + 1).toFixed(1)}" y="14" width="${(cw - 2).toFixed(1)}" height="18" rx="2" fill="${col}" fill-opacity="${a.toFixed(2)}"/>`;
   });
   g += `<path class="nowm" d="M${(xs[now] - 4).toFixed(1)},7 h8 l-4,6 z"/>`;
   [0, 6, 12, 18].forEach((hh) => { g += `<text x="${(hh * cw + 1).toFixed(1)}" y="${H - 2}">${hh}</text>`; });
@@ -719,9 +730,9 @@ function stripChart(hourAvg) {
 
 // Erhöhungen nach oben (rot), Senkungen nach unten (blau)
 function upDownChart(up, down) {
-  const W = 340, H = 170, L = 4, R = 4, T = 16, B = 18, PB = H - B - 14;
-  const m = Math.max(1, ...up, ...down);
-  const zero = T + (PB - T) / 2, sc = (PB - T) / 2 / m - 0.5 / m, slot = (W - L - R) / 24, bw = Math.min(24, slot * 0.64);
+  const W = 350, H = 150, L = 0, R = 0, T = 16, B = 20, PB = H - B - 16;
+  const mu = Math.max(1, ...up), md = Math.max(1, ...down), sc = (PB - T - 2) / (mu + md);
+  const zero = T + 1 + mu * sc, slot = (W - L - R) / 24, bw = Math.min(24, slot * 0.64);
   let g = "";
   const xs = [];
   for (let i = 0; i < 24; i++) {
@@ -766,7 +777,7 @@ function chartAt(e) {
     if (row.k || row.kr) {
       const k = document.createElement("span");
       k.className = row.k ? "k" : "kr";
-      if (row.k) k.style.borderColor = row.k; else k.style.background = row.kr;
+      if (row.k) k.classList.add(row.k); else k.style.background = row.kr;
       rr.append(k);
     }
     if (row.value) { const b = document.createElement("b"); b.textContent = row.value; rr.append(b); }
@@ -928,9 +939,9 @@ async function checkHealth(force) {
     }
   } catch {}
   if (key !== healthKey) return;   // inzwischen anderer Stand: diese Antwort ist überholt
-  healthHtml = msgs.length ? `<div class="card notice warnbox slim"><span class="ic">⚠️</span><div>${msgs.map(esc).join(" ")}
-    <span class="slimact">${view.cachedAt ? `<button class="btn" id="btnReload">Erneut laden</button>` : token() ? `<button class="btn" id="btnRetry">Abruf neu starten</button>` : ""}
-    <a href="https://github.com/${esc(repo())}/actions" target="_blank" rel="noopener">GitHub</a></span></div></div>` : "";
+  healthHtml = msgs.length ? `<div class="card notice warnbox"><span class="ic">${ico("warn")}</span><div>${msgs.map(esc).join(" ")}
+    <span class="row">${view.cachedAt ? `<button class="btn secondary" id="btnReload">Erneut laden</button>` : token() ? `<button class="btn secondary" id="btnRetry">Abruf neu starten</button>` : ""}
+    <a class="btn text" href="https://github.com/${esc(repo())}/actions" target="_blank" rel="noopener">GitHub</a></span></div></div>` : "";
   paintHealth();
 }
 function paintHealth() { const el = $("#health"); if (el && el.innerHTML !== healthHtml) el.innerHTML = healthHtml; }
@@ -944,7 +955,7 @@ const runActive = (r) => !!r && ["queued", "waiting", "pending", "requested", "i
 let dispatching = false;
 async function dispatch(aktion, opt = {}) {
   if (view?.live) { toast("Live-Preise werden aktualisiert …"); return load(true); }
-  if (!repo() || !token()) { if (!opt.auto) openSettings(); return; }
+  if (!repo() || !token()) { if (!opt.auto) openSettings(true); return; }
   // mehrfaches Tippen (oder ein zweites Gerät) darf keine weiteren Läufe starten: sie würden nur warten, überholen sich oder scheitern
   if (dispatching) { if (!opt.auto) toast(say("Dr Abruf läuft scho – no a Momentle.", "Der Abruf läuft bereits – einen Moment."), 3000); return; }
   dispatching = true;
@@ -958,7 +969,7 @@ async function dispatch(aktion, opt = {}) {
         body: JSON.stringify({ ref: "main", inputs: { aktion } }),
       });
       if (r.status !== 204) throw new Error({
-        401: "Schlüssel ungültig oder abgelaufen – unter ⚙ neu eintragen",
+        401: "Schlüssel ungültig oder abgelaufen – in den Einstellungen neu eintragen",
         403: "Dem Schlüssel fehlt die Berechtigung „Actions: Read and write“",
         404: "Repository nicht gefunden – ist es beim Schlüssel unter „Repository access“ ausgewählt?",
       }[r.status] || `GitHub-Fehler ${r.status}`);
@@ -997,7 +1008,11 @@ async function autoRefresh() {
   } finally { autoBusy = false; }
 }
 
-function openSettings() {
+// toData: gleich zu „Daten & GitHub“ (Einrichten, Schlüssel, Live-Preise). Die Gruppe ist eingeklappt, sobald alles eingerichtet ist.
+function openSettings(toData = false) {
+  const ready = !!token() && !!repo(), exp = store.get("tokenExp", ""), left = exp ? (new Date(exp + "T23:59:59") - Date.now()) / 864e5 : null;
+  $("#grpData").open = toData || !ready || (left != null && left <= 14);
+  $("#dataStat").textContent = !ready ? "nicht eingerichtet" : left == null ? "eingerichtet" : left < 0 ? "Schlüssel abgelaufen" : `Schlüssel bis ${new Date(exp + "T12:00").toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" })}`;
   $("#inRepo").value = store.get("repo", "") || defaultRepo();
   $("#inToken").value = token();
   $("#inTk").value = store.get("tk", "");
@@ -1013,6 +1028,8 @@ function openSettings() {
   renderInstall(); vpDiag();
   $("#dlg").returnValue = "";   // sonst gilt „Wischen/Esc“ nach einem früheren Speichern wieder als Speichern
   $("#dlg").showModal();
+  $("#dlg .inner").scrollTop = 0;
+  if (toData || !ready) $("#grpData").scrollIntoView({ block: "start" });
 }
 function saveSettings() {
   store.set("repo", $("#inRepo").value.trim());
@@ -1044,7 +1061,7 @@ $("#btnGeoClear").addEventListener("click", () => {
 // existierenden Branch antwortet mit 422, wenn das Recht vorhanden ist, sonst mit 403/404.
 $("#btnTest").addEventListener("click", async () => {
   const r = $("#inRepo").value.trim(), t = $("#inToken").value.trim(), out = $("#testOut");
-  const line = (ok, txt) => `${ok ? "✅" : "❌"} ${txt}<br>`;
+  const line = (ok, txt) => `<span class="tline ${ok ? "ok" : "bad"}">${ico(ok ? "check" : "x")}<span>${txt}</span></span>`;
   const where = isStandalone() ? "installierte App" : "Browser";
   let h = `Schlüssel …${esc(t.slice(-4)) || "(leer)"} · Repository ${esc(r) || "(leer)"} · ${where}<br>`;
   out.innerHTML = h + "Prüfe …";
@@ -1060,13 +1077,13 @@ $("#btnTest").addEventListener("click", async () => {
     let msg = ""; try { msg = (await b.json()).message || ""; } catch {}
     h += b.status === 422 ? line(true, "Abrufe starten erlaubt")
       : line(false, { 401: "Abrufe starten: Schlüssel ungültig", 403: "Abrufe starten nicht erlaubt – „Actions: Read and write“ fehlt oder der Schlüssel gilt nicht für dieses Repository", 404: "Abrufe starten: Repository beim Schlüssel nicht ausgewählt" }[b.status] || `Abrufe starten: GitHub ${b.status}`)
-        + (msg ? `<span style="opacity:.8">GitHub: ${esc(msg)}</span><br>` : "");
+        + (msg ? `<span>GitHub: ${esc(msg)}</span>` : "");
   } catch (e) { h += line(false, "Keine Verbindung zu GitHub: " + esc(e.message)); }
   out.innerHTML = h;
 });
 $("#dlg").addEventListener("close", () => { if ($("#dlg").returnValue === "save") { saveSettings(); toast(say("Sodele, gspeichert.", "Gespeichert.")); load(true); } });
 $("#btnReport").addEventListener("click", () => { saveSettings(); $("#dlg").close(); dispatch("report"); });
-$("#btnSettings").addEventListener("click", openSettings);
+$("#btnSettings").addEventListener("click", () => openSettings());
 $("#btnDlgCancel").addEventListener("click", () => $("#dlg").close("cancel"));
 $("#btnFetch").addEventListener("click", () => { if (evMode && (tab === "preise" || tab === "verlauf")) { toast(say("Ladestationa werret aktualisiert …", "Ladestationen werden aktualisiert …")); return Strom.load(true); } dispatch("abrufen"); });
 $("#seg").addEventListener("click", (e) => {
@@ -1086,7 +1103,7 @@ document.addEventListener("click", (e) => {
   if (el.dataset.favtoggle) return toggleFav(el.dataset.favtoggle);
   if (el.id === "btnFavEdit") return openFavDialog();
   if (el.id === "btnBack") return closeDetail();
-  if (el.id === "btnSetup") return openSettings();
+  if (el.id === "btnSetup") return openSettings(true);
   if (el.dataset.route) return openRoute(byId(el.dataset.route));
   if (el.dataset.detail) return openDetail(el.dataset.detail);
   if (el.dataset.report) return openReport(el.dataset.report);

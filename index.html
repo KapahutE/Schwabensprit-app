@@ -10,16 +10,59 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Schwabensprit">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Schwabensprit</title>
-<link rel="stylesheet" href="app.css?v=fcd66139">
+<link rel="stylesheet" href="app.css?v=2fb875b4">
 </head>
 <body>
-<div id="ptr"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></div></div>
+<!-- Symbole: ein Satz Linien-Symbole (24er-Raster, 1,75 Strich), eingebunden über ico("name") bzw. <use href="#i-…"> -->
+<svg class="sprite" aria-hidden="true" width="0" height="0"><defs>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-5.9 6.5-11.2a6.5 6.5 0 0 0-13 0C5.5 15.1 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.65"/><path d="M20.5 3.5v4.7h-4.7"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M5 20.5V5.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v15M3.5 20.5h12M7.75 7.25h3.5v3.5h-3.5z"/><path d="M14 11h1.25a1.75 1.75 0 0 1 1.75 1.75V16a1.5 1.5 0 0 0 3 0V8.75L17.25 6"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="8" width="16" height="8.5" rx="2"/><path d="M21.5 11v2.5M6.5 11.25v2M9.5 11.25v2"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.25 3L5.5 13.5h5.75L10.75 21l7.75-10.5h-5.75z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.25V12l3.25 2"/></symbol>
+  <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M7 3.5h10M7 20.5h10M8 3.5V7c0 2.25 4 3.25 4 5s-4 2.75-4 5v3.5M16 3.5V7c0 2.25-4 3.25-4 5s4 2.75 4 5v3.5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.25A8.25 8.25 0 0 1 9.75 4 8.25 8.25 0 1 0 20 14.25z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4"/><path d="M10.9 12.6L19.5 4M16.5 7l2.75 2.75M13.5 10l1.75 1.75"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4.25L3.25 19.5h17.5z"/><path d="M12 10v4.25M12 16.9v.1"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11.25V16M12 8v.1"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 16.75v-3.25l1.9-1.5 1.5-4.2A2 2 0 0 1 9.3 6.5h5.4a2 2 0 0 1 1.9 1.3l1.5 4.2 1.9 1.5v3.25zM5.9 12h12.2M5.75 16.75v2M18.25 16.75v2M7.5 14.4h.1M16.4 14.4h.1"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="5.5" r="2"/><path d="M8 18.5h8.25a3.25 3.25 0 0 0 0-6.5h-8.5a3.25 3.25 0 0 1 0-6.5H16"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7.75 14.75l3.5-4 3 2.5 5-6"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3.5 17l5-5 4 3 7.5-8"/><path d="M15 6.75h5.25V12"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5.5 5A1.5 1.5 0 0 1 7 3.5h11.5V18H7a1.5 1.5 0 0 0-1.5 1.5z"/><path d="M5.5 19.5A1.5 1.5 0 0 0 7 21h11.5V18M9.25 7.75h5.5M9.25 11.25h3.5"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.25"/><path d="M3 10h18M6.5 14.75h3.5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4.5 8h2.75L8.75 5.5h6.5L16.75 8h2.75A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-8A1.5 1.5 0 0 1 4.5 8z"/><circle cx="12" cy="13" r="3.25"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.25L16.4 4.35a1.9 1.9 0 0 1 2.7 0l.55.55a1.9 1.9 0 0 1 0 2.7L8.25 19z"/><path d="M14.25 6.5l3.25 3.25"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3.5v11.5M7.5 10.75L12 15.25l4.5-4.5M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9.25" r="5.75"/><path d="M8.5 13.9L7.25 21 12 18.5l4.75 2.5-1.25-7.1"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.75 11.25L12 4l8.25 7.25"/><path d="M6 9.5V20h12V9.5M10 20v-5.25h4V20"/></symbol>
+  <symbol id="i-nav" viewBox="0 0 24 24"><path d="M20.25 3.75L3.75 10.4l7 2.85 2.85 7z" fill="currentColor"/></symbol>
+  <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.25"/><path d="M12 2.75v3M12 18.25v3M2.75 12h3M18.25 12h3"/><circle cx="12" cy="12" r="1.25" fill="currentColor"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.75" cy="10.75" r="6.25"/><path d="M15.5 15.5l4.75 4.75"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.75l2.55 5.2 5.7.8-4.15 4 1 5.7L12 16.75l-5.1 2.7 1-5.7-4.15-4 5.7-.8z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.75l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 14.75l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.25l6 6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.25 6l6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.75 5.5L8.25 12l6.5 6.5"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 4.5V19M4.5 15.5L8 19l3.5-3.5M16 19.5V5M12.5 8.5L16 5l3.5 3.5"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 4.5h12l-2.5 4 2.5 4H6"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3.5V8M15 3.5V8M6.5 8h11v3.25a5.5 5.5 0 0 1-11 0zM12 16.75v4"/></symbol>
+  <symbol id="i-euro" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.25 9a4 4 0 1 0 0 6M7.75 11h4.75M7.75 13h4.75"/></symbol>
+  <symbol id="i-brezel" viewBox="0 0 24 24"><path d="M6.75 17.75C9 16.25 11.5 13.6 13 11c1.75-3 2.1-6 4.6-6 2.3 0 3.4 2.2 3.4 4.8 0 5.2-4.5 9.7-9 9.7S3 15 3 9.8C3 7.2 4.1 5 6.4 5c2.5 0 2.85 3 4.6 6 1.5 2.6 4 5.25 6.25 6.75"/></symbol>   <!-- Bestpreis-Konfetti -->
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.75" width="10" height="18.5" rx="2.5"/><path d="M11 18.25h2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+</defs></svg>
+<div id="ptr"><div><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></div></div>
 
 <header class="top">
   <div class="brand">
@@ -36,25 +79,16 @@
   <path d="M24 12.5h2.5l3.5 4v11a2 2 0 0 0 4 0V18" fill="none" stroke="url(#lgGold)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M16.5 21v7M13.7 25.3l2.8 2.8 2.8-2.8" fill="none" stroke="#1b1300" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
-    <h1 class="wordmark">Schwabensprit</h1>
+    <div class="bt"><h1 class="wordmark">Schwabensprit</h1><span class="stand" id="stand"></span></div>
   </div>
-  <div style="display:flex;gap:8px">
-    <button class="iconbtn" id="btnFetch" aria-label="Jetzt neu abrufen">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-    </button>
-    <button class="iconbtn" id="btnSettings" aria-label="Einstellungen">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-    </button>
+  <div class="acts">
+    <button class="iconbtn" id="btnFetch" aria-label="Jetzt neu abrufen"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+    <button class="iconbtn" id="btnSettings" aria-label="Einstellungen"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button>
   </div>
 </header>
-<div class="locrow" role="region" aria-label="Ort und Datenstand">
-  <div class="locline"><button class="locbtn" id="btnLoc" aria-label="Ort und Radius wählen">
-    <svg class="lp" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
-    <span id="locLabel">Ort wählen</span>
-    <svg class="cv" width="12" height="12" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-  </button>
-  <button class="lvlbtn" id="btnLevel" type="button" aria-label="Tankfüllstand wählen"><span id="lvlIcon" aria-hidden="true">⛽</span><span id="lvlLabel">–</span></button></div>
-  <span class="stand" id="stand"></span>
+<div class="locrow" role="region" aria-label="Ort und Füllstand">
+  <button class="locbtn" id="btnLoc" aria-label="Ort und Radius wählen"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span id="locLabel">Ort wählen</span><svg class="i cv" aria-hidden="true"><use href="#i-down"/></svg></button>
+  <button class="lvlbtn" id="btnLevel" type="button" aria-label="Tankfüllstand wählen"><span id="lvlIcon" aria-hidden="true"></span><span id="lvlLabel">Füllstand</span><svg class="i cv" aria-hidden="true"><use href="#i-down"/></svg></button>
 </div>
 
 <div class="sticky" role="region" aria-label="Sorte wählen">
@@ -62,17 +96,17 @@
     <button data-f="e5" aria-label="Super E5"><span class="lg">Super </span>E5</button>
     <button data-f="e10" aria-label="Super E10"><span class="lg">Super </span>E10</button>
     <button data-f="diesel">Diesel</button>
-    <button data-f="ev" aria-label="E-Modus: Ladestationen">⚡ Strom</button>
+    <button data-f="ev" aria-label="Strom: Ladestationen"><svg class="i" aria-hidden="true"><use href="#i-bolt"/></svg>Strom</button>
   </div>
 </div>
 
-<main id="main"><div class="skel" style="height:268px;margin-top:6px"></div><div class="skel" style="height:132px"></div><div class="skel" style="height:320px"></div></main>
+<main id="main"><div class="skel" style="height:300px"></div><div class="skel" style="height:120px"></div><div class="skel" style="height:320px"></div></main>
 
 <nav class="tabbar" id="tabbar" aria-label="Bereiche"><div class="in">
-  <button data-tab="preise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M7 7h4v4H7zM14 10h1.5a2 2 0 0 1 2 2v4.5a1.5 1.5 0 0 0 3 0V8.5L17.5 5.5"/></svg>Preise</button>
-  <button data-tab="route"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg>Route</button>
-  <button data-tab="verlauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M7.5 14.5l3.5-4 3 2.5 5-6"/></svg>Verlauf</button>
-  <button data-tab="tankbuch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7.5h6M9 11h4"/></svg><span class="tbname">Tankbuch</span></button>
+  <button data-tab="preise"><svg class="i" aria-hidden="true"><use href="#i-fuel"/></svg>Preise</button>
+  <button data-tab="route"><svg class="i" aria-hidden="true"><use href="#i-route"/></svg>Route</button>
+  <button data-tab="verlauf"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Verlauf</button>
+  <button data-tab="tankbuch"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="tbname">Tankbuch</span></button>
 </div></nav>
 
 <div id="detail" role="region" aria-label="Details zur Tankstelle" aria-hidden="true"><div class="wrap" id="detailBody"></div></div>
@@ -80,7 +114,7 @@
 <input type="file" id="tbImport" accept="application/json,.json" hidden>
 <dialog id="dlgTb">
   <form method="dialog" class="inner" id="tbForm">
-    <h3 id="tbTitle">Tankung erfassen</h3>
+    <h3 id="tbTitle" tabindex="-1" autofocus>Tankung erfassen</h3>
     <img id="tbImg" alt="Tankbeleg" hidden>
     <div id="tbOcr"></div>
     <div class="two-in">
@@ -89,139 +123,152 @@
     </div>
     <label for="tbFuel">Kraftstoff</label>
     <select id="tbFuel"><option value="e5">Super E5</option><option value="e10">Super E10</option><option value="diesel">Diesel</option></select>
-    <label class="check" style="margin-top:8px"><input id="tbPremium" type="checkbox"> <span>Premium-Sorte <span class="small">(z. B. V-Power, Ultimate – verglichen wird mit der Grundsorte)</span></span></label>
+    <label class="check"><span>Premium-Sorte <span class="small">z. B. V-Power, Ultimate – verglichen wird mit der Grundsorte</span></span> <input id="tbPremium" type="checkbox"></label>
     <div class="three-in">
       <div><label for="tbL">Liter</label><input id="tbL" type="text" inputmode="decimal" placeholder="42,15"></div>
       <div><label for="tbP">€ je Liter</label><input id="tbP" type="text" inputmode="decimal" placeholder="1,899"></div>
       <div><label for="tbT">Betrag €</label><input id="tbT" type="text" inputmode="decimal" placeholder="80,04"></div>
     </div>
-    <label for="tbSt">Tankstelle</label>
-    <input id="tbStQ" type="search" placeholder="Suchen: Marke, Ort, Straße oder PLZ" autocomplete="off" style="margin-bottom:6px">
+    <label for="tbSt">Tankstelle <span class="small">(suchen oder auswählen)</span></label>
+    <input id="tbStQ" type="search" placeholder="Marke, Ort, Straße oder PLZ" aria-label="Tankstelle suchen: Marke, Ort, Straße oder PLZ" autocomplete="off">
     <select id="tbSt"><option value="">– unbekannt / andere –</option></select>
-    <div class="two-in">
-      <div><label for="tbOdo">Kilometerstand <span class="small">(optional)</span></label><input id="tbOdo" type="text" inputmode="numeric" placeholder="z. B. 84213"></div>
-      <div><label>&nbsp;</label><label class="check" style="margin:12px 0 0"><input id="tbFull" type="checkbox" checked> <span>vollgetankt</span></label></div>
-    </div>
+    <label for="tbOdo">Kilometerstand <span class="small">(optional)</span></label>
+    <input id="tbOdo" type="text" inputmode="numeric" placeholder="z. B. 84213">
+    <label class="check"><span>Vollgetankt</span> <input id="tbFull" type="checkbox" checked></label>
     <label for="tbNote">Notiz <span class="small">(optional)</span></label>
     <input id="tbNote" type="text" placeholder="z. B. Urlaubsfahrt">
-    <div class="actions">
+    <button class="btn quiet block" id="btnTbDel" type="button" hidden>Tankung löschen</button>
+    <div class="actions bar">
       <button class="btn secondary" id="btnTbCancel" type="button">Abbrechen</button>
       <button class="btn" id="btnTbSave" type="button">Speichern</button>
     </div>
-    <div class="actions"><button class="btn secondary block" id="btnTbDel" type="button" hidden>Löschen</button></div>
   </form>
 </dialog>
-<div id="congrats" class="congrats" hidden><div id="cgConfetti"></div><div class="box"><div class="big">🏆</div><h3 id="cgTitle"></h3><p id="cgText"></p>
+<div id="congrats" class="congrats" hidden><div id="cgConfetti"></div><div class="box"><div class="big"><svg class="i" aria-hidden="true"><use href="#i-award"/></svg></div><h3 id="cgTitle"></h3><p id="cgText"></p>
   <div class="actions"><button class="btn block" type="button">Merci!</button></div></div></div>
 
-<div id="report"><div class="bar"><button class="back" id="btnRepBack"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Zurück</button></div><iframe id="repFrame" title="Wochenreport" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+<div id="report"><div class="bar"><button class="back" id="btnRepBack"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Zurück</button></div><iframe id="repFrame" title="Wochenreport" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe></div>
 
 <dialog id="dlgCard">
   <div class="inner">
-    <h3>💳 Meine Ladekarte</h3>
+    <h3 tabindex="-1" autofocus>Meine Ladekarte</h3>
     <div id="cardBody"></div>
-    <div class="actions"><button class="btn secondary block" id="btnCardClose" type="button">Fertig</button></div>
+    <div class="actions bar"><button class="btn secondary block" id="btnCardClose" type="button">Fertig</button></div>
   </div>
 </dialog>
 
 <dialog id="dlgFav">
   <div class="inner">
-    <h3 id="favTitle">Meine Tankstellen</h3>
+    <h3 id="favTitle" tabindex="-1" autofocus>Meine Tankstellen</h3>
     <p class="small" id="favHint"></p>
     <div id="favList"></div>
-    <div class="actions"><button class="btn secondary block" id="btnFavClose" type="button">Fertig</button></div>
+    <div class="actions bar"><button class="btn secondary block" id="btnFavClose" type="button">Fertig</button></div>
   </div>
 </dialog>
 
 <dialog id="dlgRt">
   <div class="inner">
-    <h3 id="rtDlgTitle">Ziel wählen</h3>
+    <h3 id="rtDlgTitle" tabindex="-1" autofocus>Ziel wählen</h3>
     <div id="rtDlgBody"></div>
     <form class="search" id="rtSearch">
-      <input id="rtQ" type="search" placeholder="Ort, Adresse oder PLZ – auch im Ausland" autocomplete="off" enterkeyhint="search" aria-label="Ort, Adresse oder PLZ suchen, auch im Ausland">
-      <button class="btn" type="submit">Suchen</button>
+      <input id="rtQ" type="search" placeholder="Ort, Adresse oder PLZ" autocomplete="off" enterkeyhint="search" aria-label="Ort, Adresse oder PLZ suchen, auch im Ausland">
+      <button class="btn secondary" type="submit">Suchen</button>
     </form>
-    <div class="optgroup" id="rtHits" style="margin-top:8px"></div>
-    <div class="actions"><button class="btn secondary block" id="btnRtClose" type="button">Abbrechen</button></div>
+    <div class="optgroup" id="rtHits"></div>
+    <p class="small hintline">Auch im Ausland.</p>
+    <div class="actions bar"><button class="btn secondary block" id="btnRtClose" type="button">Abbrechen</button></div>
   </div>
 </dialog>
 
 <dialog id="dlgLevel">
   <div class="inner">
-    <h3 id="lvlTitle">Tankfüllstand</h3>
+    <h3 id="lvlTitle" tabindex="-1" autofocus>Tankfüllstand</h3>
     <p class="small" id="lvlHint"></p>
     <div class="optgroup" id="lvlOpts"></div>
-    <div class="actions"><button class="btn secondary block" type="button" id="btnLevelClose">Abbrechen</button></div>
+    <div class="actions bar"><button class="btn secondary block" type="button" id="btnLevelClose">Abbrechen</button></div>
   </div>
 </dialog>
 
 <dialog id="dlgLoc">
   <div class="inner">
-    <h3>Ort &amp; Radius</h3>
+    <h3 tabindex="-1" autofocus>Ort &amp; Radius</h3>
     <p class="small" id="locHint" hidden>Wo möchtest du tanken? Nimm deinen Standort oder gib eine Adresse ein. Mit „Als Regeladresse merken“ startet die App künftig dort.</p>
     <div class="grouplabel">Standort</div>
     <div class="optgroup">
-      <button class="opt" id="optGps"><div class="ic gps">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M21.7 2.3a1 1 0 0 0-1.1-.2l-18 8a1 1 0 0 0 .1 1.9l7.4 2 2 7.4a1 1 0 0 0 1.9.1l8-18a1 1 0 0 0-.3-1.2z"/></svg></div>
-        <div class="t"><div>Aktueller Standort</div><div class="sub" id="gpsSub">per Standortfreigabe</div></div><span class="check">✓</span></button>
-      <button class="opt" id="optHome" hidden><div class="ic home" aria-hidden="true">🏠</div>
-        <div class="t"><div id="homeName"></div><div class="sub">Regeladresse</div></div><span class="check">✓</span></button>
+      <button class="opt" id="optGps"><div class="ic"><svg class="i" aria-hidden="true"><use href="#i-gps"/></svg></div>
+        <div class="t"><div>Aktueller Standort</div><div class="sub" id="gpsSub">per Standortfreigabe</div></div><span class="check"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span></button>
+      <button class="opt" id="optHome" hidden><div class="ic"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg></div>
+        <div class="t"><div id="homeName"></div><div class="sub">Regeladresse</div></div><span class="check"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span></button>
     </div>
     <div class="grouplabel">Adresse eingeben</div>
     <form class="search" id="searchForm">
       <input id="inSearch" type="search" placeholder="Adresse, Ort oder PLZ" aria-label="Adresse, Ort oder PLZ" autocomplete="off" enterkeyhint="search">
-      <button class="btn" type="submit">Suchen</button>
+      <button class="btn secondary" type="submit">Suchen</button>
     </form>
-    <div class="optgroup" id="searchResults" style="margin-top:8px"></div>
+    <div class="optgroup" id="searchResults"></div>
     <div id="recentGroup" hidden><div class="grouplabel">Zuletzt benutzt</div><div class="optgroup" id="locRecent"></div></div>
     <button class="btn secondary block" id="btnSetHome" type="button" hidden>Als Regeladresse merken</button>
-    <div class="grouplabel">Radius</div>
-    <div class="radius"><span class="sub">1</span><input type="range" id="inRadius" aria-label="Umkreis in Kilometern" min="1" max="25" step="1"><span class="sub">25</span><b id="radiusVal"></b></div>
+    <div class="grouplabel">Radius (1–25 km)</div>
+    <div class="radius"><input type="range" id="inRadius" aria-label="Umkreis in Kilometern" min="1" max="25" step="1"><b id="radiusVal"></b></div>
     <p class="small" id="radiusHint"></p>
-    <div class="actions"><button class="btn block" id="btnLocDone" type="button">Fertig</button></div>
+    <div class="actions bar"><button class="btn block" id="btnLocDone" type="button">Fertig</button></div>
   </div>
 </dialog>
 
 <dialog id="dlg">
   <form method="dialog" class="inner">
-    <h3>Einstellungen</h3>
-    <p class="small">Die App lädt die Preise aus deinem GitHub-Repository und kann dort Abrufe starten.
-      Der Schlüssel wird nur auf diesem Gerät gespeichert.
-      <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Schlüssel erstellen</a>
-      (nur dein Daten-Repository · <i>Contents: Read</i> und <i>Actions: Read and write</i>).</p>
-    <label for="inRepo">Daten-Repository (Besitzer/Name)</label>
-    <input id="inRepo" placeholder="benutzer/tankpreise" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <label for="inToken">GitHub-Zugangsschlüssel</label>
-    <input id="inToken" type="password" placeholder="github_pat_…" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <label for="inTokExp">Schlüssel gültig bis <span class="small">(steht bei GitHub beim Schlüssel – die App erinnert 14 Tage vorher)</span></label>
-    <input id="inTokExp" type="date">
-    <label for="inTk">Tankerkönig-Schlüssel <span class="small">(optional, für Live-Preise außerhalb des Datengebiets)</span></label>
-    <input id="inTk" type="password" placeholder="xxxxxxxx-xxxx-…" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <label for="inHomeQ">Regeladresse <span class="small">(Ort für die grundsätzlichen Abfragen und den Start der App – nur auf diesem Gerät; auch Vergleich im <span class="tbname">Tankbuch</span>)</span></label>
-    <div class="homenow"><b id="homeNow">nicht festgelegt</b> <button class="btn secondary" type="button" id="btnHomeClear" hidden>Entfernen</button></div>
-    <div class="search"><input id="inHomeQ" type="search" placeholder="Adresse, Ort oder PLZ" autocomplete="off" enterkeyhint="search"><button class="btn" type="button" id="btnHomeSearch">Suchen</button></div>
+    <h3 tabindex="-1" autofocus>Einstellungen</h3>
+
+    <h4 class="grp">Mein Auto</h4>
+    <div class="setlist">
+      <div class="setrow"><label for="inTank">Tankgröße</label><span class="unit"><input id="inTank" type="text" inputmode="decimal" placeholder="50"><span>l</span></span></div>
+      <div class="setrow"><label for="inCons">Verbrauch</label><span class="unit"><input id="inCons" type="text" inputmode="decimal" placeholder="7"><span>l/100 km</span></span></div>
+      <div class="setrow"><label for="inKwh">Akkugröße <span class="small">E-Modus</span></label><span class="unit"><input id="inKwh" type="text" inputmode="decimal" placeholder="30"><span>kWh</span></span></div>
+      <div class="setrow"><label for="inEvCons">Verbrauch E-Auto</label><span class="unit"><input id="inEvCons" type="text" inputmode="decimal" placeholder="18"><span>kWh/100 km</span></span></div>
+      <button class="setrow nav" id="btnCards" type="button"><span class="t">Meine Ladekarte <span class="small">E-Modus: eigene Preise für Karte oder App</span></span><span class="val" id="cardStat"></span><svg class="i cv" aria-hidden="true"><use href="#i-right"/></svg></button>
+    </div>
+
+    <h4 class="grp">Regeladresse</h4>
+    <p class="small">Ort für die grundsätzlichen Abfragen und den Start der App, auch Vergleich im <span class="tbname">Tankbuch</span>. Bleibt nur auf diesem Gerät.</p>
+    <div class="homenow"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><b id="homeNow">nicht festgelegt</b><button class="btn text" type="button" id="btnHomeClear" hidden>Entfernen</button></div>
+    <div class="search"><input id="inHomeQ" type="search" placeholder="Adresse, Ort oder PLZ" aria-label="Neue Regeladresse: Adresse, Ort oder PLZ" autocomplete="off" enterkeyhint="search"><button class="btn secondary" type="button" id="btnHomeSearch">Suchen</button></div>
     <div class="optgroup" id="homeHits"></div>
-    <button class="btn secondary block" type="button" id="btnHomeGps">Standort übernehmen</button>
+    <button class="btn text" type="button" id="btnHomeGps"><svg class="i" aria-hidden="true"><use href="#i-gps"/></svg>Standort übernehmen</button>
     <p class="small" id="homeSub" aria-live="polite"></p>
-    <div class="two-in">
-      <div><label for="inTank">Tankgröße (Liter)</label><input id="inTank" type="text" inputmode="decimal" placeholder="50"></div>
-      <div><label for="inCons">Verbrauch (l/100 km)</label><input id="inCons" type="text" inputmode="decimal" placeholder="7"></div>
-      <div><label for="inKwh">Akkugröße E-Modus (kWh)</label><input id="inKwh" type="text" inputmode="decimal" placeholder="30"></div>
-      <div><label for="inEvCons">E-Auto (kWh/100 km)</label><input id="inEvCons" type="text" inputmode="decimal" placeholder="18"></div>
+
+    <h4 class="grp">Anzeige</h4>
+    <div class="setlist">
+      <label class="check setrow"><span class="t">Auf Schwäbisch <span class="small">Tipps, Überschriften, Wochenfazit</span></span> <input id="inDialect" type="checkbox"></label>
+      <label class="check setrow"><span class="t">Letzte Route merken <span class="small">nur auf diesem Gerät, nie bei Start „Mein Standort“</span></span> <input id="inRtKeep" type="checkbox"></label>
+      <div class="setrow col" id="instBox" hidden>
+        <span class="t">App installieren <span class="small" id="instTxt"></span></span>
+        <button class="btn secondary block" id="btnInstall" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>App installieren</button>
+      </div>
+      <details class="fold sub-fold"><summary><span class="t">Anzeige-Diagnose</span></summary>
+        <p class="small" id="vpDiag"></p>
+      </details>
     </div>
-    <label>Ladekarte <span class="small">(E-Modus: eigene Preise für Karte/App – werden regelmäßig abgefragt)</span></label>
-    <button class="btn secondary block" id="btnCards" type="button">💳 Meine Ladekarte · <span id="cardStat"></span></button>
-    <label class="check"><input id="inDialect" type="checkbox"> <span>Auf Schwäbisch <span class="small">(Tipps, Überschriften, Wochenfazit)</span></span></label>
-    <label class="check"><input id="inRtKeep" type="checkbox"> <span>Letzte Route merken <span class="small">(nur auf diesem Gerät, nie bei Start „Mein Standort“)</span></span></label>
-    <details class="tbl"><summary>Anzeige-Diagnose</summary>
-      <p class="small" id="vpDiag"></p>
+
+    <details class="fold grp-fold" id="grpData"><summary><span class="t">Daten &amp; GitHub</span><span class="val" id="dataStat"></span></summary>
+      <p class="small">Die App lädt die Preise aus deinem GitHub-Repository und kann dort Abrufe starten.
+        Der Schlüssel wird nur auf diesem Gerät gespeichert.
+        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Schlüssel erstellen</a>
+        (nur dein Daten-Repository · <i>Contents: Read</i> und <i>Actions: Read and write</i>).</p>
+      <label for="inRepo">Daten-Repository <span class="small">(Besitzer/Name)</span></label>
+      <input id="inRepo" placeholder="benutzer/tankpreise" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label for="inToken">GitHub-Zugangsschlüssel</label>
+      <input id="inToken" type="password" placeholder="github_pat_…" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label for="inTokExp">Schlüssel gültig bis <span class="small">(steht bei GitHub beim Schlüssel – die App erinnert 14 Tage vorher)</span></label>
+      <input id="inTokExp" type="date">
+      <label for="inTk">Tankerkönig-Schlüssel <span class="small">(optional, für Live-Preise außerhalb des Datengebiets)</span></label>
+      <input id="inTk" type="password" placeholder="xxxxxxxx-xxxx-…" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="stack">
+        <button class="btn secondary block" id="btnTest" type="button">Verbindung testen</button>
+        <div id="testOut" class="small" aria-live="polite"></div>
+        <button class="btn secondary block" id="btnReport" type="button">Wochenreport jetzt erstellen</button>
+      </div>
     </details>
-    <div id="instBox" hidden>
-      <label>App installieren</label>
-      <p class="small" id="instTxt"></p>
-      <button class="btn secondary block" id="btnInstall" type="button" hidden>📲 App installieren</button>
-    </div>
-    <details class="tbl privacy"><summary>Quellen und Lizenzen</summary>
+    <details class="fold grp-fold privacy"><summary><span class="t">Quellen und Lizenzen</span></summary>
       <ul class="small">
         <li><b>Kraftstoffpreise Deutschland:</b> <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> / Markttransparenzstelle für Kraftstoffe (Bundeskartellamt), CC BY 4.0.</li>
         <li><b>Kraftstoffpreise Österreich:</b> E-Control, <a href="https://www.spritpreisrechner.at" target="_blank" rel="noopener">Spritpreisrechner</a>.</li>
@@ -233,7 +280,7 @@
       </ul>
       <p class="small">Einzelheiten: <a href="https://github.com/KapahutE/Schwabensprit-app/blob/main/THIRD_PARTY.md" target="_blank" rel="noopener">THIRD_PARTY.md</a></p>
     </details>
-    <details class="tbl privacy"><summary>Datenschutz</summary>
+    <details class="fold grp-fold privacy"><summary><span class="t">Datenschutz</span></summary>
       <p class="small">Die App hat keinen eigenen Server und kein Tracking. Einstellungen, Favoriten, Ladekarten-Preise (Eigeneingabe), Spritbüchle, gemerkte Strecken, die Regeladresse und zuletzt benutzte Orte liegen nur auf diesem Gerät, ebenso der zuletzt geladene Stand der Preise und Ladestationen (Zwischenspeicher für schnellen Start und Betrieb ohne Netz). Der Standort wird nur mit deiner Freigabe (iPhone bzw. Android) und nur bei „Mein Standort“ abgefragt und höchstens auf ca. 100 m gerundet gespeichert.</p>
       <p class="small">Folgende Dienste bekommen beim Benutzen Daten (immer auch deine IP-Adresse):</p>
       <ul class="small">
@@ -249,33 +296,26 @@
       </ul>
       <button class="btn secondary block" id="btnGeoClear" type="button">Ortsdaten löschen</button>
     </details>
-    <div class="actions">
+    <div class="actions bar">
       <button class="btn secondary" type="button" id="btnDlgCancel">Abbrechen</button>
       <button class="btn" value="save">Speichern</button>
-    </div>
-    <div class="actions">
-      <button class="btn secondary block" id="btnTest" type="button">Verbindung testen</button>
-    </div>
-    <div id="testOut" class="small" style="margin-top:10px;line-height:1.6"></div>
-    <div class="actions">
-      <button class="btn secondary block" id="btnReport" type="button">Wochenreport jetzt erstellen</button>
     </div>
   </form>
 </dialog>
 
-<div id="instBar" hidden><span>📲 Als App installieren – startet schneller, auch ohne Netz</span><button class="btn" id="btnInstBar" type="button">Installieren</button><button id="btnInstNo" type="button" aria-label="Hinweis schließen">✕</button></div>
+<div id="instBar" hidden><span>Als App installieren – startet schneller, auch ohne Netz</span><button class="btn secondary" id="btnInstBar" type="button">Installieren</button><button id="btnInstNo" type="button" aria-label="Hinweis schließen"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 <div class="toast" id="toast"></div>
 
-<script src="js/grund.js?v=fcd66139"></script>
-<script src="js/fuellstand.js?v=fcd66139"></script>
-<script src="js/regel.js?v=fcd66139"></script>
-<script src="js/preise.js?v=fcd66139"></script>
-<script src="js/verlauf.js?v=fcd66139"></script>
-<script src="js/belegleser.js?v=fcd66139"></script>
-<script src="js/routegeo.js?v=fcd66139"></script>
-<script src="js/route.js?v=fcd66139"></script>
-<script src="js/ladekarte.js?v=fcd66139"></script>
-<script src="js/strom.js?v=fcd66139"></script>
-<script src="js/tankbuch.js?v=fcd66139"></script>
+<script src="js/grund.js?v=2fb875b4"></script>
+<script src="js/fuellstand.js?v=2fb875b4"></script>
+<script src="js/regel.js?v=2fb875b4"></script>
+<script src="js/preise.js?v=2fb875b4"></script>
+<script src="js/verlauf.js?v=2fb875b4"></script>
+<script src="js/belegleser.js?v=2fb875b4"></script>
+<script src="js/routegeo.js?v=2fb875b4"></script>
+<script src="js/route.js?v=2fb875b4"></script>
+<script src="js/ladekarte.js?v=2fb875b4"></script>
+<script src="js/strom.js?v=2fb875b4"></script>
+<script src="js/tankbuch.js?v=2fb875b4"></script>
 </body>
 </html>

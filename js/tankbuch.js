@@ -154,7 +154,7 @@ let tbYear = null;
 function monthBars(list, year) {
   const m = Array(12).fill(0);
   for (const e of list) m[+e.date.slice(5, 7) - 1] += e.total || 0;
-  const max = Math.max(...m, 1), W = 320, H = 120, bw = W / 12;
+  const max = Math.max(...m, 1), W = 350, H = 128, bw = W / 12;
   const bars = m.map((v, i) => {
     const h = v ? Math.max(2, v / max * (H - 34)) : 0, x = i * bw + bw * 0.2, y = H - 18 - h;
     return `${v ? `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * 0.6).toFixed(1)}" height="${h.toFixed(1)}" rx="2" class="tbbar"><title>${"JFMAMJJASOND"[i]} ${year}: ${eur2(v)}</title></rect>
@@ -166,7 +166,7 @@ function monthBars(list, year) {
 function renderTankbuch() {
   const el = $("#tbBody");
   if (!el) return;
-  if (!tbLoaded) { el.innerHTML = `<div class="skel" style="height:300px;margin-top:6px"></div>`; tbLoad().then(renderTankbuch); return; }
+  if (!tbLoaded) { el.innerHTML = `<div class="skel" style="height:300px"></div>`; tbLoad().then(renderTankbuch); return; }
   const years = [...new Set(tbEntries.map((e) => e.date.slice(0, 4)))].sort().reverse();
   if (!years.includes(tbYear)) tbYear = years[0] || String(new Date().getFullYear());
   const year = tbYear, list = tbEntries.filter((e) => e.date?.startsWith(year)), st = tbStats(list), due = backupDue();
@@ -175,22 +175,22 @@ function renderTankbuch() {
   for (const e of tbEntries) { const k = e.date.slice(0, 7); (months[k] ||= []).push(e); }
   const rows = list.map((e) => {
     const v = verdictOf(e);
-    const tag = v ? v.best ? `<span class="tbtag good">🏆 ${v.beat ? say("billiger als älles", "günstiger als alle") : "Bestpreis"}</span>` : `<span class="tbtag ${v.diff > 0.02 ? "bad" : ""}">${ctl(v.diff)}</span>`
+    const tag = v ? v.best ? `<span class="tbtag good">${ico("award")}${v.beat ? say("billiger als älles", "günstiger als alle") : "Bestpreis"}</span>` : `<span class="tbtag ${v.diff > 0.02 ? "bad" : ""}">${ctl(v.diff)}</span>`
       : cmpNote(e) ? `<span class="tbtag">${cmpNote(e)}</span>` : "";
     return `<button class="tbitem" data-tbedit="${esc(e.id)}"><div class="d">${esc(dDE(e.date).slice(0, 6))}<span>${esc(e.time || "")}</span></div>
       <div class="info"><div class="name"><span>${esc(e.station?.label || "Tankstelle")}</span></div>
-      <div class="addr">${FUELS[e.fuel] || ""}${e.premium ? " (Premium)" : ""} · ${fmtL(e.liters)} · ${eurX(e.ppl)}/l</div></div>
+      <div class="addr">${FUELS[e.fuel] || ""}${e.premium ? " (Premium)" : ""} · ${fmtL(e.liters)} · ${price(e.ppl)}/l</div></div>
       <div class="p"><b>${eur2(e.total || 0)}</b>${tag}</div></button>`;
   }).join("");
   el.innerHTML = `
-    <h1 class="tbh">📒 ${TB_NAME()}</h1>
-    <p class="small" style="margin:2px 0 14px">Vergleich mit dem günstigsten Preis im Gebiet deiner Regeladresse (<b>${esc(hb ? placeLabel(hb) : "–")}</b>, Umkreis ${hb ? fmtNum(hb.radius_km, 0) : "–"} km) zur Tankzeit · änderbar unter ⚙</p>
-    <div class="row two" style="margin:0 0 6px">
-      <button class="btn" id="btnTbScan">📷 ${say("Beleg scanna", "Beleg scannen")}</button>
-      <button class="btn secondary" id="btnTbManual">✍️ Ohne Beleg</button>
+    <h1 class="tbh">${TB_NAME()}</h1>
+    <p class="small">Verglichen wird mit dem günstigsten Preis zur Tankzeit rund um <b>${esc(hb ? ortName(placeLabel(hb)) : "–")}</b> (${hb ? fmtNum(hb.radius_km, 0) : "–"}\u00a0km).</p>
+    <div class="row two">
+      <button class="btn" id="btnTbScan">${ico("camera")}${say("Beleg scanna", "Beleg scannen")}</button>
+      <button class="btn secondary" id="btnTbManual">${ico("pen")}Ohne Beleg</button>
     </div>
-    ${due ? `<div class="card notice warnbox" style="margin-top:12px"><span class="ic">💾</span><div><b>Zeit für eine Sicherung</b><br>${esc(due)} Das ${TB_NAME()} liegt nur auf diesem Gerät.
-      <div class="row" style="margin-top:10px"><button class="btn" id="btnTbBackup2">Jetzt sichern</button></div></div></div>` : ""}
+    ${due ? `<div class="card notice"><span class="ic">${ico("save")}</span><div><b>Zeit für eine Sicherung</b><br>${esc(due)} Das ${TB_NAME()} liegt nur auf diesem Gerät.
+      <div class="row"><button class="btn secondary" id="btnTbBackup2">Jetzt sichern</button></div></div></div>` : ""}
     ${st.n ? `<div class="sec"><h2>${year}</h2><span class="sub">${st.n} ${st.n === 1 ? "Tankung" : "Tankungen"}</span></div>
     ${years.length > 1 ? `<div class="chips">${years.map((y) => `<button class="chip ${y === year ? "on" : ""}" data-tbyear="${y}">${y}</button>`).join("")}</div>` : ""}
     <div class="stats">
@@ -204,12 +204,13 @@ function renderTankbuch() {
       const s = tbStats(months[k]); return [`${k.slice(5)}/${k.slice(0, 4)}`, fmtNum(s.liters, 1), eur2(s.cost), s.ppl ? eur(s.ppl) : "–"];
     }))}
     <div class="sec"><h2>${say("Älle Tankunga", "Alle Tankungen")}</h2><span class="sub">${year}</span></div><div class="list">${rows}</div>`
-    : tbErr ? `<div class="card notice warnbox"><span class="ic">⚠️</span><div><b>${TB_NAME()} konnte nicht geöffnet werden</b><br>${esc(tbErr.message || String(tbErr))} – die Einträge sind nicht verloren. Bitte die App neu starten.</div></div>`
-    : `<div class="card empty"><div class="bigic">⛽</div><b>${say("No nix eitrage", "Noch keine Einträge")}</b><p>${say("Fotografier dein nächschda Tankbeleg – d'App liest Sorte, Menge ond Preis aus ond sagt dir, ob's dr Bestpreis war.", "Fotografiere deinen nächsten Tankbeleg – die App liest Sorte, Menge und Preis aus und sagt dir, ob es der Bestpreis war.")}</p></div>`}
+    : tbErr ? `<div class="card notice warnbox"><span class="ic">${ico("warn")}</span><div><b>${TB_NAME()} konnte nicht geöffnet werden</b><br>${esc(tbErr.message || String(tbErr))} – die Einträge sind nicht verloren. Bitte die App neu starten.</div></div>`
+    : `<div class="card empty">${ico("book", "bigic")}<b>${say("No nix eitrage", "Noch keine Einträge")}</b><p>${say("Fotografier dein nächschda Tankbeleg – d'App liest Sorte, Menge ond Preis aus ond sagt dir, ob's dr Bestpreis war.", "Fotografiere deinen nächsten Tankbeleg – die App liest Sorte, Menge und Preis aus und sagt dir, ob es der Bestpreis war.")}</p></div>`}
     <div class="sec"><h2>Daten</h2></div>
-    <div class="row two"><button class="btn secondary" id="btnTbCsv">Als CSV exportieren</button><button class="btn secondary" id="btnTbBackup">Sicherung speichern</button></div>
-    <div class="row"><button class="btn secondary block" id="btnTbRestore">Sicherung laden</button></div>
-    <p class="small" style="margin-top:10px">Das ${TB_NAME()} bleibt nur auf diesem Gerät gespeichert – Belege werden direkt auf dem Gerät ausgelesen (Tesseract.js, Open Source), nichts wird hochgeladen. Ab und zu eine Sicherung speichern, z. B. in ${PLAT.android ? "Google Drive" : "iCloud Drive"}.</p>`;
+    <div class="setlist"><button class="setrow nav" id="btnTbBackup"><span class="t">Sicherung speichern</span>${ico("save")}</button>
+      <button class="setrow nav" id="btnTbRestore"><span class="t">Sicherung laden</span>${CHEV}</button>
+      <button class="setrow nav" id="btnTbCsv"><span class="t">Als CSV exportieren</span>${CHEV}</button></div>
+    <p class="small">Das ${TB_NAME()} bleibt nur auf diesem Gerät gespeichert – Belege werden direkt auf dem Gerät ausgelesen (Tesseract.js, Open Source), nichts wird hochgeladen. Ab und zu eine Sicherung speichern, z. B. in ${PLAT.android ? "Google Drive" : "iCloud Drive"}.</p>`;
 }
 
 // ---- Erfassen / Bearbeiten
@@ -288,10 +289,10 @@ async function openTbForm(entry, file) {
     const guess = keep.has("#tbSt") ? null : await stationOptions(null, text).catch(() => null);
     if (!still()) return;
     const found = ["fuel", "liters", "ppl", "total", "date", "time"].filter((k) => r[k] != null).length;
-    $("#tbOcr").innerHTML = `${found >= 5 ? "✅" : "⚠️"} ${found} von 6 Angaben erkannt${guess ? ` · Tankstelle: ${esc(guess.brand)} ${esc(guess.place)}` : ""}${r.shop ? ` · Shop-Artikel (${eur2(r.shop)}) nicht mitgezählt` : ""}${r.discount ? ` · Rabatt (${eur2(r.discount)}) abgezogen` : ""}. <b>Bitte prüfen</b> – Belege sind nicht immer gut lesbar.`;
+    $("#tbOcr").innerHTML = `${ico(found >= 5 ? "check" : "warn")} ${found} von 6 Angaben erkannt${guess ? ` · Tankstelle: ${esc(guess.brand)} ${esc(guess.place)}` : ""}${r.shop ? ` · Shop-Artikel (${eur2(r.shop)}) nicht mitgezählt` : ""}${r.discount ? ` · Rabatt (${eur2(r.discount)}) abgezogen` : ""}. <b>Bitte prüfen</b> – Belege sind nicht immer gut lesbar.`;
     $("#tbOcr").dataset.text = text;
   } catch (err) {
-    if (still()) $("#tbOcr").textContent = `⚠️ ${err.message || "Beleg konnte nicht gelesen werden"} – bitte von Hand eintragen.`;
+    if (still()) $("#tbOcr").innerHTML = `${ico("warn")} ${esc(err.message || "Beleg konnte nicht gelesen werden")} – bitte von Hand eintragen.`;
   }
 }
 // Zwei von Menge / Preis / Betrag eingegeben → dritte Größe ausrechnen
@@ -366,7 +367,7 @@ function celebrate(e) {
       `Um ${esc(e.time || "diese Zeit")} gab es im Umkreis von ${esc(area)} nichts Günstigeres als deine ${eurX(e.ppl)}/l.`))
     + (v.vsAvg > 0.05 ? `<br>${say("Gegenüber em Durchschnitt gspart", "Gegenüber dem Durchschnitt gespart")}: <b>${eur2(v.vsAvg)}</b> bei ${L} l${SW() ? ` – ${brezel(v.vsAvg).replace(/^D/, "d").replace(/[.!]$/, "")}` : ""}.` : "");
   const cf = $("#cgConfetti");
-  cf.innerHTML = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * 0.12}s;animation-duration:${1.8 + (i % 5) * 0.35}s">${["🎉", "⛽", "🥨", "✨", "🏆"][i % 5]}</i>`).join("");
+  cf.innerHTML = Array.from({ length: 26 }, (_, i) => `<i class="k${i % 4}" style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * 0.12}s;animation-duration:${1.8 + (i % 5) * 0.35}s">${i % 4 ? "" : ico("brezel")}</i>`).join("");
   $("#congrats").hidden = false;
   clearTimeout(celebrate.t); celebrate.t = setTimeout(() => { $("#congrats").hidden = true; }, 8000);
 }

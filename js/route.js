@@ -134,7 +134,7 @@ const Route = (() => {
     }
     if (p.kind === "home") {   // Regeladresse (folgt Änderungen in den Einstellungen)
       const h = homeAddr();
-      if (!h) throw Object.assign(new Error("Keine Regeladresse festgelegt (⚙ Einstellungen)."), { user: true });
+      if (!h) throw Object.assign(new Error("Keine Regeladresse festgelegt (Einstellungen)."), { user: true });
       return { lat: h.lat, lng: h.lng };
     }
     if (p.kind === "base") {
@@ -411,23 +411,23 @@ const Route = (() => {
     : s.offKm < 0.15 ? say("direkt am Weg", "direkt an der Strecke") : `${km(s.offKm)} ${say("ab", "abseits")}`;
   const whenTxt = (s) => `${km(s.alongKm)} · ${s.exact ? "" : "≈ "}${minTxt(s.toSec / 60)}`;   // Strecken-km und Fahrzeit bis dorthin
   const baseLabel = (b) => (b.name + b.place).length <= 20 ? `${b.name} · ${b.place}` : b.name;   // wie bei der Ortswahl
-  const ptIcon = (p) => p?.kind === "gps" ? `<div class="ic gps"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M21.7 2.3a1 1 0 0 0-1.1-.2l-18 8a1 1 0 0 0 .1 1.9l7.4 2 2 7.4a1 1 0 0 0 1.9.1l8-18a1 1 0 0 0-.3-1.2z"/></svg></div>`
-    : p?.kind === "home" ? `<div class="ic home" aria-hidden="true">🏠</div>`
-    : p?.kind === "base" ? `<div class="ic">${esc(p.baseId || "B")}</div>` : `<div class="ic pl">⌖</div>`;
-  const ptBtn = (w, p) => `<button class="opt rtpt" data-rtpick="${w}" aria-label="${w === "a" ? "Start" : "Ziel"} wählen">${ptIcon(p)}
-    <div class="t"><div class="sub">${w === "a" ? "Start" : "Ziel"}</div><div>${p ? esc(p.kind === "home" ? homeAddr()?.label || p.label : p.label) : `<span class="sub">${say("Ziel wähla …", "Ziel wählen …")}</span>`}</div></div></button>`;
+  const ptIcon = (p) => `<div class="ic">${ico(p?.kind === "gps" ? "gps" : p?.kind === "home" ? "home" : "pin")}</div>`;
+  const ptBtn = (w, p) => `<button class="opt rtpt" data-rtpick="${w}" aria-label="${w === "a" ? "Start" : "Ziel"} wählen">
+    <span class="k">${w === "a" ? "Start" : "Ziel"}</span><span class="t${p ? "" : " ph"}">${p ? esc(ortName(p.kind === "home" ? homeAddr()?.label || p.label : p.label)) : say("Ziel wähla …", "Ziel wählen …")}</span></button>`;
 
   function formHtml() {
+    const lvl = levelGet(lvlKind());
     const depVal = S.depart ? new Date(S.depart - new Date(S.depart).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
-    return `<section class="card rtform"><span class="eyebrow">${say("Wo fahrsch na?", "Wohin geht's?")}</span>
-      ${S.saved.length ? `<div class="chips rtsaved">${S.saved.map((x, i) => `<span class="rtsv"><button class="chip" data-rtsaved="${i}">★ ${esc(x.a.label)} → ${esc(x.b.label)}</button><button class="rtsvx" data-rtunsave="${i}" aria-label="Gemerkte Strecke entfernen">×</button></span>`).join("")}</div>` : ""}
+    return `<section class="card rtform"><h2>${say("Wo fahrsch na?", "Wohin geht's?")}</h2>
+      ${S.saved.length ? `<div class="chips rtsaved">${S.saved.map((x, i) => `<span class="rtsv"><button class="chip" data-rtsaved="${i}">${STAR}${esc(ortName(x.a.label))} → ${esc(ortName(x.b.label))}</button><button class="rtsvx" data-rtunsave="${i}" aria-label="Gemerkte Strecke entfernen">${ico("x")}</button></span>`).join("")}</div>` : ""}
       <div class="rtpts">${ptBtn("a", S.a)}${ptBtn("b", S.b)}
-        <button class="rtswap" data-rtswap type="button" aria-label="Start und Ziel tauschen"${S.b ? "" : " disabled"}>⇅</button></div>
-      <div class="chips rtcorr"><span class="lbl">${say("Vom Weg", "Abstand")}</span>
-        ${CORRS.map((c) => `<button class="chip ${c === S.corr ? "on" : ""}" data-rtcorr="${c}" aria-pressed="${c === S.corr}">${c} km</button>`).join("")}</div>
-      <div class="chips rtdep"><span class="lbl">${say("Abfahrt", "Abfahrt")}</span>
+        <button class="rtswap" data-rtswap type="button" aria-label="Start und Ziel tauschen"${S.b ? "" : " disabled"}>${ico("swap")}</button></div>
+      <div class="ctl"><span class="lbl">${say("Vom Weg", "Abstand")}</span><div class="seg mini rtcorr">
+        ${CORRS.map((c) => `<button class="${c === S.corr ? "on" : ""}" data-rtcorr="${c}" aria-pressed="${c === S.corr}">${c} km</button>`).join("")}</div></div>
+      <div class="ctl rtdep"><span class="lbl">${say("Abfahrt", "Abfahrt")}</span>
         <button class="chip ${S.depart ? "" : "on"}" data-rtdepnow aria-pressed="${!S.depart}">${say("Etz", "Jetzt")}</button>
         <input type="datetime-local" id="rtDep" class="${S.depart ? "on" : ""}" value="${depVal}" aria-label="Abfahrt später"></div>
+      <div class="ctl"><span class="lbl">${evMode ? "Akku" : "Tank"}</span><button class="lvlrow" type="button" data-lvlopen aria-label="${evMode ? "Akkustand" : "Tankfüllstand"}: ${lvl ? levelText(lvl.k) : "nicht angegeben"} – ändern">${lvlGauge(lvl?.k ?? "")}<span>${lvl ? levelName(lvl.k) : say("Füllstand agä", "Füllstand angeben")}</span>${ico("down", "cv")}</button></div>
       <button class="btn block" data-rtgo type="button"${S.b && !S.busy ? "" : " disabled"}>${S.busy ? `<span class="spin-dot"></span> ${say("Mir rechnet …", "Route wird berechnet …")}` : say("Route berechna", "Route berechnen")}</button></section>`;
   }
   function paint() {
@@ -438,13 +438,13 @@ const Route = (() => {
     if (fb._h !== fh && document.activeElement?.id !== "rtDep") { fb.innerHTML = fh; fb._h = fh; }
     let h = "";
     if (view?.error) h += view.error.setup
-      ? `<div class="card notice warnbox"><span class="ic">🔑</span><div><b>Noch nicht eingerichtet</b><br>${say("Ohne GitHub-Schlüssel gibt's koine Preise.", "Ohne GitHub-Schlüssel gibt es keine Preise.")}<div class="row" style="margin-top:10px"><button class="btn" id="btnSetup">Einrichten</button></div></div></div>`
-      : `<div class="card notice warnbox"><span class="ic">⚠️</span><div><b>${say("Preise hen se grad net lada lassa", "Preise konnten gerade nicht geladen werden")}</b><br>${esc(view.error.message)} – zum Neuladen nach unten ziehen.</div></div>`;
-    if (S.err) h += `<div class="card notice warnbox"><span class="ic">⚠️</span><div>${esc(S.err)}${S.b ? `<div class="row" style="margin-top:10px"><button class="btn secondary" data-rtgo>${say("Nomol versuche", "Erneut versuchen")}</button></div>` : ""}</div></div>`;
+      ? `<div class="card notice warnbox"><span class="ic">${ico("key")}</span><div><b>Noch nicht eingerichtet</b><br>${say("Ohne GitHub-Schlüssel gibt's koine Preise.", "Ohne GitHub-Schlüssel gibt es keine Preise.")}<div class="row"><button class="btn secondary" id="btnSetup">Einrichten</button></div></div></div>`
+      : `<div class="card notice warnbox"><span class="ic">${ico("warn")}</span><div><b>${say("Preise hen se grad net lada lassa", "Preise konnten gerade nicht geladen werden")}</b><br>${esc(view.error.message)} – zum Neuladen nach unten ziehen.</div></div>`;
+    if (S.err) h += `<div class="card notice warnbox"><span class="ic">${ico("warn")}</span><div>${esc(S.err)}${S.b ? `<div class="row"><button class="btn secondary" data-rtgo>${say("Nomol versuche", "Erneut versuchen")}</button></div>` : ""}</div></div>`;
     const R = S.route;
     if (S.busy && !R) h += `<div class="skel" style="height:120px"></div><div class="skel" style="height:300px"></div>`;
-    else if (!R) h += `<div class="card empty"><div class="bigic">🛣️</div><b>${say("Wo goht's na?", "Wohin soll es gehen?")}</b><p>${say("Gib a Ziel ei – mir zeiget, wo's uff dr Strecke am billigschde isch.", "Ziel eingeben – wir zeigen, wo es an der Strecke am günstigsten ist.")}</p>
-      <button class="btn" data-rtpick="b">${say("Ziel wähla", "Ziel wählen")}</button></div>`;
+    else if (!R) h += `<div class="card empty">${ico("route", "bigic")}<b>${say("Wo goht's na?", "Wohin soll es gehen?")}</b><p>${say("Gib a Ziel ei – mir zeiget, wo's uff dr Strecke am billigschde isch.", "Ziel eingeben – wir zeigen, wo es an der Strecke am günstigsten ist.")}</p>
+      <button class="btn secondary" data-rtpick="b">${say("Ziel wähla", "Ziel wählen")}</button></div>`;
     else h += resultHtml(R);
     h += `<p class="foot rtfoot">Route: <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS-Routingdienst</a> (OSRM/Valhalla) ·
       Kartendaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> ·
@@ -455,23 +455,27 @@ const Route = (() => {
     $("#rtRest").innerHTML = h;
     if (R) mountMap();
   }
+  // Kopf der Strecke: Kennzahlen als Spalten, darunter Orte und Hinweise
+  const tripHead = (R, kind, facts) => `<h2>${esc(ortName(R.from))} → ${esc(ortName(R.to))}</h2><span class="vh">${kind}, ± ${S.corr} km</span>
+      <dl class="trip">${facts.filter(Boolean).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+  const durKurz = (m) => m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${m % 60}\u00a0min` : ""}`;   // Kennzahl: kurz, damit drei Spalten in eine Zeile passen
+  const tripFacts = (R) => [[say("Strecke", "Strecke"), km(R.km).replace(",0\u00a0", "\u00a0")], [say("Fahrzeit", "Fahrzeit"), `≈ ${durKurz(Math.max(1, Math.round(R.sec / 60)))}`]];
+  const saveBtn = (R, isSaved) => R.a && R.b ? `<button class="btn text rtsavebtn" data-rtsave aria-pressed="${isSaved}">${ico("star", isSaved ? "f" : "")}${isSaved ? say("Gmerkt", "Gemerkt") : say("Strecke merka", "Strecke merken")}</button>` : "";
   let lastList = [], lastLv = () => "mid";
   // E-Modus: Ladestationen an der Strecke (js/strom.js)
   function evResultHtml(R) {
     const isSaved = S.saved.some((x) => samePt(x.a, R.a) && samePt(x.b, R.b));
     const ctx = { corr: S.corr, paint, gmaps, apple, focus: (s) => { rtFocus = s; paint(); $("#rtmapslot")?.scrollIntoView({ block: "center", behavior: "smooth" }); } };
-    return `<section class="card rtsum" aria-live="polite"><span class="eyebrow">${say("Dei Strecke", "Deine Strecke")} · ⚡ Strom · ± ${S.corr} km</span>
-      <div class="big">${km(R.km).replace(",0\u00a0", "\u00a0")} <span>≈ ${dur(Math.max(1, Math.round(R.sec / 60)))}</span></div>
-      <div class="sub">${esc(R.from)} → ${esc(R.to)}</div>
+    return `<section class="card rtsum" aria-live="polite">${tripHead(R, "Strom", tripFacts(R))}
       ${levelLine()}
-      ${R.a && R.b ? `<div class="row"><button class="btn secondary rtsavebtn" data-rtsave aria-pressed="${isSaved}">${isSaved ? "★ " + say("Gmerkt", "Gemerkt") : "☆ " + say("Strecke merka", "Strecke merken")}</button></div>` : ""}</section>`
+      ${saveBtn(R, isSaved)}</section>`
       + Strom.routeHtml(R, ctx);
   }
   // Zeile unter der Strecke: Füllstand, nötige Menge, Reichweite (nur wenn angegeben)
   const levelLine = () => {
     const kind = lvlKind(), g = levelGet(kind); if (!g) return "";
     const range = RANGE(kind), lim = range * REACH_SAFE;
-    return `<div class="sub rtlevel">${kind === "ev" ? "🔋" : "⛽"} ${levelText(g.k)} · ${say("nachtanka", kind === "ev" ? "laden" : "nachtanken")} ≈ ${needTxt(kind)} · ${say("Reichweit", "Reichweite")} ≈ ${fmtNum(range, 0)} km${range < 400 ? ` · ${say("Tankstopp i de erschte", "Stopp in den ersten")} ≈ ${fmtNum(lim, 0)} km` : ""}</div>`;
+    return `<div class="sub rtlevel">${ico(kind === "ev" ? "battery" : "fuel")}<span>${levelText(g.k)} · ${say("nachtanka", kind === "ev" ? "laden" : "nachtanken")} ≈\u00a0${needTxt(kind)} · ${say("Reichweit", "Reichweite")} ≈\u00a0${fmtNum(range, 0)}\u00a0km${range < 400 ? ` · ${say("Tankstopp i de erschte", "Stopp in den ersten")} ≈\u00a0${fmtNum(lim, 0)}\u00a0km` : ""}</span></div>`;
   };
   function resultHtml(R) {
     if (evMode) return evResultHtml(R);
@@ -491,65 +495,61 @@ const Route = (() => {
     const tripCost = med != null ? R.km * CONS() / 100 * med : null;                            // Sprit für die ganze Fahrt
     const isSaved = S.saved.some((x) => samePt(x.a, R.a) && samePt(x.b, R.b));
     const depTxt = S.depart && S.depart > Date.now() + SOON ? ` · ${say("Abfahrt", "Abfahrt")} ${esc(new Date(S.depart).toLocaleString("de-DE", { weekday: "short", hour: "2-digit", minute: "2-digit" }))}` : "";
-    let h = `<section class="card rtsum" aria-live="polite"><span class="eyebrow">${say("Dei Strecke", "Deine Strecke")} · ${FUELS[fuel]} · ± ${S.corr} km</span>
-      <div class="big">${km(R.km).replace(",0\u00a0", "\u00a0")} <span>≈ ${dur(Math.max(1, Math.round(R.sec / 60)))}</span>${tripCost != null ? ` <span>· Sprit ≈ ${eur2(tripCost)}</span>` : ""}</div>
-      <div class="sub">${esc(R.from)} → ${esc(R.to)}${depTxt} · ${list.length} ${list.length === 1 ? say("Tankstell", "Tankstelle") : say("Tankstella", "Tankstellen")} ${say("am Weg", "an der Strecke")}${oldest ? ` · Preise ${say("vom", "Stand")} ${esc(ago(oldest))}` : ""}</div>
+    let h = `<section class="card rtsum" aria-live="polite">${tripHead(R, FUELS[fuel], [...tripFacts(R), tripCost != null && ["Sprit", `≈ ${eur2(tripCost)}`]])}
+      <div class="sub">${depTxt ? depTxt.slice(3) + " · " : ""}${list.length} ${list.length === 1 ? say("Tankstell", "Tankstelle") : say("Tankstella", "Tankstellen")} ${say("am Weg", "an der Strecke")}${oldest ? ` · Preise ${/^vor|^gerade/.test(ago(oldest)) ? "" : say("vom", "Stand") + " "}${esc(ago(oldest))}` : ""}</div>
       ${levelLine()}
       ${S.atBusy ? `<div class="sub rtat"><span class="spin-dot"></span> ${say("Preis vo Öschtrreich (E-Control) kommet …", "Preise aus Österreich (E-Control) werden geladen …")}</div>`
-        : S.atErr && atPoints(R).length ? `<div class="sub rtat">🇦🇹 ${say("D'E-Control isch grad net z'erreicha – für Öschtrreich gibt's grad koine Preis.", "Die E-Control ist gerade nicht erreichbar – für Österreich gibt es gerade keine Preise.")}</div>`
-        : list.some((s) => s.country === "AT") ? `<div class="sub rtat">🇦🇹 ${say("Öschtrreich: amtliche Preis vo dr E-Control – gmeldet werret bloß die billigschte je Gegend", "Österreich: amtliche Preise der E-Control – gemeldet werden nur die günstigsten je Gegend")}${fuel !== "diesel" ? ", Super 95" : ""}.</div>` : ""}
-      ${R.a && R.b ? `<div class="row"><button class="btn secondary rtsavebtn" data-rtsave aria-pressed="${isSaved}">${isSaved ? "★ " + say("Gmerkt", "Gemerkt") : "☆ " + say("Strecke merka", "Strecke merken")}</button></div>` : ""}</section>`;
+        : S.atErr && atPoints(R).length ? `<div class="sub rtat">${say("D'E-Control isch grad net z'erreicha – für Öschtrreich gibt's grad koine Preis.", "Die E-Control ist gerade nicht erreichbar – für Österreich gibt es gerade keine Preise.")}</div>`
+        : list.some((s) => s.country === "AT") ? `<div class="sub rtat">${say("Öschtrreich: amtliche Preis vo dr E-Control – gmeldet werret bloß die billigschte je Gegend", "Österreich: amtliche Preise der E-Control – gemeldet werden nur die günstigsten je Gegend")}${fuel !== "diesel" ? ", Super 95" : ""}.</div>` : ""}
+      ${saveBtn(R, isSaved)}</section>`;
     // Abschnitte ohne Preise
     if (u.km > 0.5) {
       const cool = Math.ceil(tkWait() / 1000);
       const abroad = [R.a, R.b].some((p) => p?.cc && !["de", "at"].includes(p.cc));
-      h += `<div class="card notice"><span class="ic">ℹ️</span><div><b>${say(`Uff ${fmtNum(u.km, 0)} km hen mir koine Preise`, `Für ${fmtNum(u.km, 0)} km fehlen Preise`)}</b> – ${say("dort hen mir koine Daten.", "dort liegt kein Datengebiet.")}<br>
+      h += `<div class="card notice"><span class="ic">${ico("info")}</span><div><b>${say(`Uff ${fmtNum(u.km, 0)} km hen mir koine Preise`, `Für ${fmtNum(u.km, 0)} km fehlen Preise`)}</b> – ${say("dort sammelt d'App nix.", "dort liegt kein Datengebiet.")}<br>
         ${abroad ? `${say("Preis gibt's bloß für Deitschland ond Öschtrreich.", "Preise gibt es nur für Deutschland und Österreich.")}<br>` : ""}
         ${key ? `${say("Mit deim Tankerkönig-Schlüssel kasch abschnittsweis Live-Preise lada (oi Abfrag pro Minut).", "Mit deinem Tankerkönig-Schlüssel lassen sich Live-Preise abschnittsweise laden (eine Abfrage pro Minute).")}
-          <div class="row" style="margin-top:10px"><button class="btn secondary" data-rtlive${S.liveBusy || cool > 0 ? " disabled" : ""}>${S.liveBusy ? `<span class="spin-dot"></span> ${say("Lädt …", "Lädt …")}` : cool > 0 ? `${say("Nägschder Abschnitt in", "Nächster Abschnitt in")} <span class="rtcool">${cool}</span> s` : say("Nägschda Abschnitt lada", "Nächsten Abschnitt laden")}</button></div>`
-        : `${say("Für Live-Preise trag unter ⚙ dein Tankerkönig-Schlüssel ei.", "Für Live-Preise unter ⚙ den Tankerkönig-Schlüssel eintragen.")}<div class="row" style="margin-top:10px"><button class="btn secondary" id="btnSetup">${say("Eistellunga", "Einstellungen")}</button></div>`}</div></div>`;
+          <div class="row"><button class="btn secondary" data-rtlive${S.liveBusy || cool > 0 ? " disabled" : ""}>${S.liveBusy ? `<span class="spin-dot"></span> ${say("Lädt …", "Lädt …")}` : cool > 0 ? `${say("Nägschder Abschnitt in", "Nächster Abschnitt in")} <span class="rtcool">${cool}</span> s` : say("Nägschda Abschnitt lada", "Nächsten Abschnitt laden")}</button></div>`
+        : `${say("Für Live-Preise trag en de Eistellunga dein Tankerkönig-Schlüssel ei.", "Für Live-Preise in den Einstellungen den Tankerkönig-Schlüssel eintragen.")}<div class="row"><button class="btn secondary" id="btnSetup">${say("Eistellunga", "Einstellungen")}</button></div>`}</div></div>`;
       if (key && cool > 0 && !S.liveBusy) tick();
     }
     if (cheapest) {
       const avg = mean(priced.map((s) => pf(s))), save = avg - pf(cheapest), sch = schedule(cheapest, new Date(cheapest.eta));
       const fcNote = cheapest.pfc[fuel] && Math.abs(pf(cheapest) - cheapest[fuel]) >= 0.005
-        ? `<p class="quip">🕒 ${say(`Bei Ankunft (≈ ${hm2(cheapest.eta)} Uhr) voraussichtlich ${eurX(pf(cheapest))} – grad no ${eurX(cheapest[fuel])}.`, `Bei Ankunft (≈ ${hm2(cheapest.eta)} Uhr) voraussichtlich ${eurX(pf(cheapest))} – aktuell ${eurX(cheapest[fuel])}.`)}</p>` : "";
+        ? `<p class="quip">${ico("clock")}<span>${say(`Bei Ankunft (≈ ${hm2(cheapest.eta)} Uhr) voraussichtlich ${eurX(pf(cheapest))} – grad no ${eurX(cheapest[fuel])}.`, `Bei Ankunft (≈ ${hm2(cheapest.eta)} Uhr) voraussichtlich ${eurX(pf(cheapest))} – aktuell ${eurX(cheapest[fuel])}.`)}</span></p>` : "";
       h += `<section class="card hero rthero"><span class="eyebrow">${say("Am billigschde uff dr Strecke", "Günstigste an der Strecke")}</span>
         <div class="pricerow"><div class="price">${cheapest.pfc[fuel] ? "<small>≈</small>" : ""}${priceN(pf(cheapest))}<span class="cur">€</span></div>
           ${priced.length > 1 && save > 0.0005 ? `<div class="save"><span class="eyebrow">${say("Gspart", "Ersparnis")}</span><b>${eur2(save * NEED())}</b><span>bei ${needTxt()} ggü. Ø</span></div>` : ""}</div>
         <div class="station">${badge(cheapest, lv(cheapest), "lg")}<div style="min-width:0"><div class="where">${esc(cheapest.brand)} · ${esc(cheapest.place)}</div>
           <div class="sub">${whenTxt(cheapest)} · ${offTxt(cheapest)}${cheapest.o && sch?.short ? " · " + esc(sch.short) : ""}</div></div></div>
         ${fcNote}
-        ${SW() && priced.length > 1 && save > 0.0005 ? `<p class="quip">🥨 ${brezel(save * NEED())}</p>` : ""}
-        <div class="row two"><a class="btn" href="${esc(gmaps(cheapest))}" target="_blank" rel="noopener">${NAV} ${say("Tankstopp", "Tankstopp")}</a>
+        ${SW() && priced.length > 1 && save > 0.0005 ? `<p class="quip"><span>${brezel(save * NEED())}</span></p>` : ""}
+        <div class="row two"><a class="btn" href="${esc(gmaps(cheapest))}" target="_blank" rel="noopener">${NAV}${say("Tankstopp", "Tankstopp")}</a>
           <button class="btn secondary" data-rtmap="${esc(cheapest.id)}">${say("Uff dr Kart", "Auf Karte")}</button></div></section>`;
       if (bestValue && bestValue.id !== cheapest.id && cheapest.fillCost - bestValue.fillCost > 0.05) {
         const gain = cheapest.fillCost - bestValue.fillCost;
-        h += `<section class="card valuecard"><div class="tiphead"><div class="ic">🚗</div><div><b>${say("Lohnt sich am meischda", "Lohnt sich am meisten")}</b>
-          <div class="sub">${say("inkl. Umweg", "inkl. Umweg")} · ${needTxt()} · ${fmtNum(CONS(), 1)} l/100 km</div></div></div>
-          <div class="station" style="margin-top:14px">${badge(bestValue, lv(bestValue))}<div style="min-width:0;flex:1"><div class="where" style="font-size:16px">${esc(bestValue.brand)} · ${esc(bestValue.place)}</div>
+        h += `<section class="card valuecard"><div class="tiphead">${ico("car")}<b>${say("Lohnt sich am meischda", "Lohnt sich am meisten")}</b></div>
+          <p class="small">${say("inkl. Umweg", "inkl. Umweg")} · ${needTxt()} · ${fmtNum(CONS(), 1)} l/100 km</p>
+          <div class="station">${badge(bestValue, lv(bestValue))}<div style="min-width:0;flex:1"><div class="where">${esc(bestValue.brand)} · ${esc(bestValue.place)}</div>
             <div class="sub">${whenTxt(bestValue)} · ${offTxt(bestValue)}</div></div><div class="price1">${bestValue.pfc[fuel] ? "≈ " : ""}${price(pf(bestValue))}</div></div>
           <p class="verdict">${say(`A bissle deirer, aber näher am Weg: unterm Strich <b>${eur2(gain)} billiger</b> als dr Billigschde (${cheapest.exact ? "" : "≈ "}${km(cheapest.detourKm)} Umweg).`,
             `Etwas teurer, aber näher an der Strecke: unterm Strich <b>${eur2(gain)} günstiger</b> als die Günstigste (${cheapest.exact ? "" : "≈ "}${km(cheapest.detourKm)} Umweg).`)}</p>
-          <div class="row two"><a class="btn" href="${esc(gmaps(bestValue))}" target="_blank" rel="noopener">${NAV} Tankstopp</a>
+          <div class="row two"><a class="btn" href="${esc(gmaps(bestValue))}" target="_blank" rel="noopener">${NAV}Tankstopp</a>
             <button class="btn secondary" data-rtmap="${esc(bestValue.id)}">${say("Uff dr Kart", "Auf Karte")}</button></div></section>`;
       }
-    } else if (list.length) h += `<div class="card empty"><div class="bigic">🌙</div><b>${say("Grad hot älles zu am Weg", "Gerade alles zu an der Strecke")}</b><p>${say(`Koi offene Tankstell mit ${FUELS[fuel]} uff dr Strecke.`, `Keine geöffnete Tankstelle mit ${FUELS[fuel]} an der Strecke.`)}</p></div>`;
+    } else if (list.length) h += `<div class="card empty">${ico("moon", "bigic")}<b>${say("Grad hot älles zu am Weg", "Gerade alles zu an der Strecke")}</b><p>${say(`Koi offene Tankstell mit ${FUELS[fuel]} uff dr Strecke.`, `Keine geöffnete Tankstelle mit ${FUELS[fuel]} an der Strecke.`)}</p></div>`;
     h += borderHtml(list, R);
     h += `<div class="card mapcard rtmapcard" id="rtmapslot"></div>`;
     // Liste
     h += `<div class="sec"><h2>${say("Tankstella am Weg", "Tankstellen an der Strecke")}</h2><span class="sub">± ${S.corr} km</span></div>`;
     if (!list.length) {
-      h += `<div class="card empty"><div class="bigic">⛽</div><b>${say("Koi Tankstell am Weg", "Keine Tankstelle an der Strecke")}</b>
+      h += `<div class="card empty">${ico("fuel", "bigic")}<b>${say("Koi Tankstell am Weg", "Keine Tankstelle an der Strecke")}</b>
         <p>${u.km > 0.5 ? say("Für die Strecke fehlet no Preisdaten.", "Für diese Strecke fehlen noch Preisdaten.") : say(`Im Abstand vo ${S.corr} km isch nix.`, `Im Abstand von ${S.corr} km gibt es keine.`)}</p>
         ${S.corr < 5 ? `<button class="btn secondary" data-rtcorr="5">${say("Auf 5 km erweitera", "Auf 5 km erweitern")}</button>` : ""}</div>`;
       return h;
     }
-    h += `<div class="chips">
-      <button class="chip ${S.sort === "route" ? "on" : ""}" data-rtsort="route">${say("Nach Strecke", "Nach Strecke")}</button>
-      <button class="chip ${S.sort === "price" ? "on" : ""}" data-rtsort="price">Nach Preis</button>
-      <button class="chip ${S.sort === "value" ? "on" : ""}" data-rtsort="value">Inkl. Umweg</button>
-      <button class="chip ${onlyOpen ? "on" : ""}" data-rtonly>Nur geöffnete</button></div>${LV_LEGEND}`;
+    h += `<div class="seg mini full" role="group" aria-label="Sortieren">${[["route", say("Strecke", "Strecke")], ["price", "Preis"], ["value", "Inkl. Umweg"]].map(([k, t]) => `<button class="${S.sort === k ? "on" : ""}" data-rtsort="${k}" aria-pressed="${S.sort === k}">${t}</button>`).join("")}</div>
+      <div class="chips"><button class="chip ${onlyOpen ? "on" : ""}" data-rtonly aria-pressed="${onlyOpen}">${onlyOpen ? ico("check") : ""}Nur geöffnete</button></div>${LV_LEGEND}`;
     const rows = displayRows(list), n = S.all ? rows.length : 10;
     h += `<div class="list rtlist">` + rows.slice(0, n).map((s) => item(s, cheapest, lv)).join("");
     if (rows.length > 10) h += `<button class="morebtn" data-rtall>${S.all ? say("Weniger aazeige", "Weniger anzeigen") : say(`Älle ${rows.length} aazeige`, `Alle ${rows.length} anzeigen`)}</button>`;
@@ -570,9 +570,9 @@ const Route = (() => {
       if (!at.length || !de.length) continue;
       const A = best(at), D = best(de), diff = pf(D) - pf(A);   // > 0: Österreich günstiger
       const side = (s, flag, where) => `<button class="rtbs${Math.abs(diff) >= 0.005 && (s === A) === (diff > 0) ? " win" : ""}" data-rtmap="${esc(s.id)}">
-        <span class="sub">${flag} ${where}</span><b>${s.pfc[fuel] ? "≈" : ""}${price(pf(s))}</b>
+        <span class="sub">${where} · ${flag}</span><b>${s.pfc[fuel] ? "≈" : ""}${price(pf(s))}</b>
         <span class="n">${esc(s.brand)} · ${esc(s.place)}</span><span class="sub">${s.country === "AT" && fuel !== "diesel" ? "Super 95 · " : ""}${km(s.alongKm)} · ${offTxt(s)}</span></button>`;
-      const pre = x.toAT ? [D, "🇩🇪"] : [A, "🇦🇹"], post = x.toAT ? [A, "🇦🇹"] : [D, "🇩🇪"];
+      const pre = x.toAT ? [D, "DE"] : [A, "AT"], post = x.toAT ? [A, "AT"] : [D, "DE"];
       const cheapSide = diff > 0 ? A : D, before = cheapSide === pre[0];
       const v = Math.abs(diff) < 0.005
         ? say("Ghupft wie gsprunga – dr Unterschied isch unter oim halba Cent.", "Egal – der Unterschied liegt unter einem halben Cent.")
@@ -580,8 +580,8 @@ const Route = (() => {
       // beide Länder: Preiserhöhungen nur um 12 Uhr – bei Ankunft nach dem nächsten Mittag kann's teurer sein
       const noon = new Date(deNow()); noon.setHours(12, 0, 0, 0);
       if (noon.getTime() <= deNow()) noon.setDate(noon.getDate() + 1);
-      const late = !A.pfc[fuel] && deWallMs(A.eta) >= noon.getTime() ? `<p class="sub">🕛 ${say("In Öschtrreich derfet d'Preis bloß om 12 nauf – kommsch erscht danach a, ka's bis dahin no deirer werra.", "In Österreich dürfen Preise nur um 12 Uhr steigen – bei Ankunft danach kann es bis dahin teurer werden.")}</p>` : "";
-      return `<section class="card rtborder"><span class="eyebrow">${say("Vor oder nach dr Grenz tanka?", "Vor oder nach der Grenze tanken?")}</span>
+      const late = !A.pfc[fuel] && deWallMs(A.eta) >= noon.getTime() ? `<p class="sub">${say("In Öschtrreich derfet d'Preis bloß om 12 nauf – kommsch erscht danach a, ka's bis dahin no deirer werra.", "In Österreich dürfen Preise nur um 12 Uhr steigen – bei Ankunft danach kann es bis dahin teurer werden.")}</p>` : "";
+      return `<section class="card rtborder"><div class="tiphead">${ico("flag")}<b>${say("Vor oder nach dr Grenz tanka?", "Vor oder nach der Grenze tanken?")}</b></div>
         <div class="rtbx">${side(pre[0], pre[1], say("vor dr Grenz", "vor der Grenze"))}${side(post[0], post[1], say("nach dr Grenz", "nach der Grenze"))}</div>
         <p class="verdict">${v}</p>${late}</section>`;
     }
@@ -599,9 +599,9 @@ const Route = (() => {
     return `<div class="rtitem${open ? " open" : ""}" id="rt-${esc(s.id)}">
       <button class="item${p && !s.far ? "" : " closed"}" data-rtst="${esc(s.id)}" aria-expanded="${open}">
         ${badge(s, lv(s))}
-        <div class="info"><div class="name"><span>${esc(s.brand)}</span>${s.country === "AT" ? `<span class="tag at" title="Österreich">🇦🇹</span>` : ""}${isFav(s.id) ? `<span class="favstar">★</span>` : ""}${o && sch?.short ? `<span class="tag">${esc(sch.short)}</span>` : ""}</div>
-          <div class="addr">${whenTxt(s)} · ${offTxt(s)} · ${esc(s.place)}</div></div>
-        <div class="p">${p ? `<b>${s.pfc[fuel] ? "≈" : ""}${price(pf(s))}</b><div class="d">${s.far ? say("net erreichbar", "außer Reichweite") : d ? ct(d) : say("billigschde", "günstigste")}</div>` : `<div class="d">${o ? (s.country === "AT" ? say("koi Preis gmeldet", "kein Preis gemeldet") : "kein " + FUELS[fuel]) : "geschlossen"}${!o && sch?.short ? "<br>" + esc(sch.short) : ""}</div>`}</div>
+        <div class="info"><div class="name"><span>${esc(s.brand)}</span><span class="tag ort">${esc(s.place)}</span>${o && sch?.short ? `<span class="tag">${esc(sch.short)}</span>` : ""}${s.country === "AT" ? `<span class="tag at" title="Österreich">AT<span class="vh"> Österreich</span></span>` : ""}${isFav(s.id) ? STAR : ""}</div>
+          <div class="addr fit">${[whenTxt(s), offTxt(s)].filter(Boolean).map((x) => `<span>${x}</span>`).join("")}</div></div>
+        <div class="p">${p ? `<b>${s.pfc[fuel] ? "≈" : ""}${price(pf(s))}</b><div class="d">${s.far ? say("net erreichbar", "außer Reichweite") : d ? ct(d) : say("billigschde", "günstigste")}</div>` : `<div class="d">${o ? (s.country === "AT" ? say("koi Preis gmeldet", "kein Preis gemeldet") : "kein " + FUELS[fuel]) : "geschlossen"}${!o && sch && !sch.open && sch.short ? "<br>" + esc(sch.short) : ""}</div>`}</div>
       </button>${open ? detailHtml(s) : ""}</div>`;
   }
   function detailHtml(s) {
@@ -609,9 +609,9 @@ const Route = (() => {
     const fl = s.country === "AT" ? { e5: "Super 95", diesel: "Diesel" } : FUELS, cur = s.country === "AT" && fuel === "e10" ? "e5" : fuel;
     return `<div class="rtdet">
       <div class="fuelgrid${s.country === "AT" ? " two" : ""}">${Object.keys(fl).map((f) => `<div class="ftile${f === cur ? " on" : ""}"><div class="n">${fl[f]}</div><b>${has(s, f) ? (s.pfc[f] ? "≈" : "") + price(pf(s, f)) : "–"}</b>${s.pfc[f] && s[f] != null ? `<div class="r">jetzt ${eurX(s[f])}</div>` : ""}</div>`).join("")}</div>
-      <div class="sub">${esc(s.street)}, ${esc(s.place)} · ${later ? `${say("Ankunft", "Ankunft")} ≈ ${hm2(s.eta)} Uhr · ` : ""}${o ? (sch?.text ? esc(sch.text) : "geöffnet") : `${later ? say("dann zu", "dann geschlossen") : "geschlossen"}${sch?.short ? " · " + esc(sch.short) : ""}`}<br>
+      <div class="sub">${esc(s.street)}, ${esc(s.place)} · ${later ? `${say("Ankunft", "Ankunft")} ≈ ${hm2(s.eta)} Uhr · ` : ""}${o ? (sch?.text ? esc(sch.text) : "geöffnet") : `${later ? say("dann zu", "dann geschlossen") : "geschlossen"}${sch && !sch.open && sch.short ? " · " + esc(sch.short) : ""}`}<br>
         ${say("Umweg", "Umweg")} ${s.exact ? `${km(s.detourKm)} · +${minTxt(s.detourMin)}` : `≈ ${km(s.detourKm)} (${say("gschätzt", "geschätzt")})`}${s.fillCost != null && has(s) ? ` · ${say("Nachtanka inkl. Umweg", "Nachtanken inkl. Umweg")} ${eur2(s.fillCost)}` : ""}</div>
-      <div class="row"><a class="btn" href="${esc(gmaps(s))}" target="_blank" rel="noopener">${NAV} Tankstopp (Google Maps)</a>
+      <div class="row"><a class="btn" href="${esc(gmaps(s))}" target="_blank" rel="noopener">${NAV}Tankstopp (Google Maps)</a>
         ${mapAlt(apple(s), s)}
         <button class="btn secondary" data-rtmap="${esc(s.id)}">${say("Uff dr Kart", "Auf Karte")}</button>
         ${byId(s.id) ? `<button class="btn secondary" data-detail="${esc(s.id)}">Details</button>` : ""}</div></div>`;
@@ -652,10 +652,10 @@ const Route = (() => {
     if (rtKey !== R.key + R.pts.length) {
       rtKey = R.key + R.pts.length;
       rtLine.clearLayers();
-      L.polyline(R.pts, { color: "#1b1300", weight: 8, opacity: 0.35, interactive: false }).addTo(rtLine);
-      L.polyline(R.pts, { color: "#f5b800", weight: 5, opacity: 0.95, interactive: false }).addTo(rtLine);
+      L.polyline(R.pts, { className: "rtl-casing", weight: 8, interactive: false }).addTo(rtLine);
+      L.polyline(R.pts, { className: "rtl-line", weight: 4.5, interactive: false }).addTo(rtLine);
       L.marker(R.pts[0], { icon: L.divIcon({ className: "mk", html: '<div class="me"></div>', iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(rtLine);
-      L.marker(R.pts.at(-1), { icon: L.divIcon({ className: "mk", html: '<div class="rtgoal">🏁</div>', iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(rtLine);
+      L.marker(R.pts.at(-1), { icon: L.divIcon({ className: "mk", html: '<div class="rtgoal"></div>', iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(rtLine);
     }
     if (rtFocus) { rtMap.setView([rtFocus.lat, rtFocus.lng], 14); rtFocus = null; S.fit = false; }
     else if (S.fit) { S.fit = false; rtMap.fitBounds(L.latLngBounds(R.pts), { padding: [18, 18] }); }
@@ -723,12 +723,12 @@ const Route = (() => {
     const q = $("#rtQ").value.trim(), btn = $("#rtSearch button");
     if (!q || btn.disabled) return;
     btn.disabled = true;
-    $("#rtHits").innerHTML = `<div class="sub" style="padding:8px 4px">Suche …</div>`;
+    $("#rtHits").innerHTML = `<div class="sub hintline">Suche …</div>`;
     try {
       hits = (await geoSearch(q, GEO_EU)).map((x) => ({ kind: "place", lat: x.lat, lng: x.lng, label: x.label, sub: x.sub, cc: x.cc }));
-      $("#rtHits").innerHTML = hits.length ? hits.map((x, i) => `<button class="opt" data-rthit="${i}"><div class="ic pl">⌖</div><div class="t"><div>${esc(x.label)}</div><div class="sub">${esc(x.sub)}</div></div></button>`).join("")
-        : `<div class="sub" style="padding:8px 4px">Nichts gefunden.</div>`;
-    } catch { $("#rtHits").innerHTML = `<div class="sub" style="padding:8px 4px">Suche gerade nicht möglich.</div>`; }
+      $("#rtHits").innerHTML = hits.length ? hits.map((x, i) => `<button class="opt" data-rthit="${i}"><div class="ic">${ico("pin")}</div><div class="t"><div>${esc(x.label)}</div><div class="sub">${esc(x.sub)}</div></div></button>`).join("")
+        : `<div class="sub hintline">Nichts gefunden.</div>`;
+    } catch { $("#rtHits").innerHTML = `<div class="sub hintline">Suche gerade nicht möglich.</div>`; }
     finally { btn.disabled = false; }
   });
   $("#btnRtClose").addEventListener("click", () => $("#dlgRt").close());
@@ -751,7 +751,7 @@ const Route = (() => {
       const R = S.route, i = S.saved.findIndex((x) => samePt(x.a, R.a) && samePt(x.b, R.b));
       if (i >= 0) S.saved.splice(i, 1); else S.saved = [{ a: R.a, b: R.b }, ...S.saved].slice(0, 6);
       store.setJ("rtSaved", S.saved);
-      toast(i >= 0 ? say("Strecke vergessa.", "Strecke entfernt.") : say("★ Strecke gmerkt – oba mit oim Tipp aufrufbar.", "★ Strecke gemerkt – oben mit einem Tipp aufrufbar."));
+      toast(i >= 0 ? say("Strecke vergessa.", "Strecke entfernt.") : say("Strecke gmerkt – oba mit oim Tipp aufrufbar.", "Strecke gemerkt – oben mit einem Tipp aufrufbar."));
       return paint();
     }
     if (d.rtsaved != null) {

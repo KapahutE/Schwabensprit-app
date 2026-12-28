@@ -66,8 +66,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check("Preise: Startseite zeigt günstigste Tankstelle und Liste", (await n("#main .list .item")) >= 5 && /€/.test(await tx("#main .hero")));
     check("Navigation: vier Bereiche und Umschalter (E5, E10, Diesel, ⚡ Strom)", (await n("#tabbar button")) === 4 && (await n("#seg button")) === 4);
     await p.click("#seg [data-f=diesel]"); await p.waitForTimeout(200);
-    check("Preise: Sortenwechsel auf Diesel", /DIESEL/.test(await tx("#main .hero .eyebrow")));
-    await p.click("#btnSettings"); await p.fill("#inRepo", "test/tankpreise"); await p.fill("#inToken", "test-token"); await p.keyboard.press("Enter"); await p.waitForTimeout(300);
+    check("Preise: Sortenwechsel auf Diesel", /diesel/i.test(await tx("#main .hero .eyebrow")));
+    await p.click("#btnSettings"); await p.click("#grpData summary"); await p.fill("#inRepo", "test/tankpreise"); await p.fill("#inToken", "test-token"); await p.keyboard.press("Enter"); await p.waitForTimeout(300);
     check("Einstellungen: Eingabetaste speichert (statt abzubrechen)", await p.evaluate(() => localStorage.getItem("token")) === "test-token" && !(await p.evaluate(() => document.querySelector("#dlg").open)));
     await p.waitForSelector("#main .hero .price", T);
 
@@ -80,7 +80,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     {
       const sv = () => p.evaluate(() => document.querySelector("#main .hero .save")?.innerText.replace(/\s+/g, " ") ?? ""), eur = (t) => parseFloat(t.match(/([\d.]+,\d\d) €/)?.[1].replace(".", "").replace(",", ".")), pick = async (k) => { await p.click("#btnLevel"); await p.waitForSelector("#dlgLevel[open]"); await p.click(`[data-lvlk="${k}"]`); await p.waitForTimeout(250); };
       const s0 = await sv();
-      check("Füllstand: Knopf neben dem Ort, ohne Auswahl „–“ und Ersparnis für die volle Tankgröße (wie bisher)", await p.isVisible("#btnLevel") && (await tx("#lvlLabel")) === "–" && /bei 50 l ggü\. Ø/.test(s0), s0);
+      check("Füllstand: Knopf neben dem Ort, ohne Auswahl „Füllstand“ und Ersparnis für die volle Tankgröße (wie bisher)", await p.isVisible("#btnLevel") && (await tx("#lvlLabel")) === "Füllstand" && /bei 50 l ggü\. Ø/.test(s0), s0);
       await pick("0.5"); const s5 = await sv();
       check("Füllstand: ½ → Ersparnis für 25 l, etwa halb so hoch, Beschriftung nennt Menge und Stand", (await tx("#lvlLabel")) === "½" && /bei 25 l \(½\) ggü\. Ø/.test(s5) && Math.abs(eur(s5) * 2 - eur(s0)) <= 0.03, [s0, s5]);
       check("Füllstand: Auswahl bleibt gespeichert (3 Tage)", await p.evaluate(() => { const x = JSON.parse(localStorage.getItem("lvl")); return x.k === "0.5" && Date.now() - x.at < 5000; }));
@@ -96,7 +96,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await pick("0.5");
       check("Füllstand: Tank-Rat und Details rechnen mit der gewählten Menge (25 l)", /25 l/.test(await tx("#main")), (await tx("#main")).slice(0, 300));
       await pick("");
-      check("Füllstand: „Nicht angeben“ → wie bisher (volle Tankgröße)", (await tx("#lvlLabel")) === "–" && /bei 50 l ggü\. Ø/.test(await sv()) && await p.evaluate(() => localStorage.getItem("lvl")) === "null");
+      check("Füllstand: „Nicht angeben“ → wie bisher (volle Tankgröße)", (await tx("#lvlLabel")) === "Füllstand" && /bei 50 l ggü\. Ø/.test(await sv()) && await p.evaluate(() => localStorage.getItem("lvl")) === "null");
     }
 
     // ---- Regeladresse und Ortswahl am Start
@@ -111,7 +111,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const chip = () => pl.evaluate(() => document.querySelector("#locLabel").innerText.replace(/\s+/g, " ")), ls = (k) => pl.evaluate((k) => JSON.parse(localStorage.getItem(k)), k);
       const orig = await p.evaluate(() => localStorage.getItem("home"));
       await pl.goto(srv.url); await pl.waitForSelector("#main .hero .price", T);
-      check("Regeladresse: die bisherige Base wurde einmalig zur Regeladresse, die App startet darauf (ohne Ortswahl)", (await ls("home"))?.label === "Base H · Leinfelden" && (await ls("loc")).mode === "home" && /^Base H · Leinfelden · \d+ km$/.test(await chip()) && !(await pl.evaluate(() => document.querySelector("#dlgLoc").open)), [await ls("home"), await chip()]);
+      check("Regeladresse: die bisherige Base wurde einmalig zur Regeladresse, die App startet darauf (ohne Ortswahl)", (await ls("home"))?.label === "Base H · Leinfelden" && (await ls("loc")).mode === "home" && /^Leinfelden · \d+ km$/.test(await chip()) && !(await pl.evaluate(() => document.querySelector("#dlgLoc").open)), [await ls("home"), await chip()]);
       await pl.click("#btnLoc"); await pl.waitForSelector("#dlgLoc[open]");
       const d = await pl.evaluate(() => ({ bases: !!document.querySelector("#locBases, [data-base]"), gps: !!document.querySelector("#optGps"), home: !document.querySelector("#optHome").hidden, name: document.querySelector("#homeName").innerText, hint: document.querySelector("#locHint").hidden, set: document.querySelector("#btnSetHome").hidden, ph: document.querySelector("#inSearch").placeholder }));
       check("Ortswahl: Aktueller Standort, Regeladresse und Adresseingabe – keine Liste von Bases", !d.bases && d.gps && d.home && d.name === "Base H · Leinfelden" && d.hint && d.set && /Adresse/.test(d.ph), d);
@@ -163,7 +163,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     {
       await p.click("#btnLevel"); await p.waitForSelector("#dlgLevel[open]");
       const title = await tx("#lvlTitle"), sub = await tx('[data-lvlk="0.5"]'); await p.click('[data-lvlk="0.5"]'); await p.waitForTimeout(250);
-      check("Füllstand (E-Modus): eigener Akkustand 🔋 in kWh, getrennt vom Tankfüllstand", title === "Akkustand" && /≈ 15 kWh/.test(sub) && (await tx("#lvlIcon")) === "🔋" && (await tx("#lvlLabel")) === "½" && await p.evaluate(() => localStorage.getItem("lvl")) === "null", { title, sub });
+      check("Füllstand (E-Modus): eigener Akkustand in kWh, getrennt vom Tankfüllstand", title === "Akkustand" && /≈ 15 kWh/.test(sub) && (await p.getAttribute("#lvlIcon", "data-kind")) === "ev" && (await tx("#lvlLabel")) === "½" && await p.evaluate(() => localStorage.getItem("lvl")) === "null", { title, sub });
       check("Füllstand (E-Modus): Ersparnis bei 15 kWh (½)", !(await p.$("#evBody .hero .save")) || /bei 15 kWh \(½\) ggü\. Ø/.test(await tx("#evBody .hero .save")), await tx("#evBody .hero .save"));
       await p.click("#btnLevel"); await p.click('[data-lvlk=""]'); await p.waitForTimeout(150);
     }
@@ -194,13 +194,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     answer = true; await fill("Meine Karte", "0,49", "0,59", "0,69"); await p.click("[data-card=save]"); await p.waitForTimeout(200);
     check("Karte: gültige Eingabe nach Bestätigung gespeichert, „bestätigt heute“", (await n(".cardrow")) === 1 && /bestätigt heute/.test(await tx(".cardrow")));
     await p.click("#btnCardClose"); await p.waitForTimeout(400);
-    check("Karte: 💳-Preise erscheinen (Eigeneingabe) und Auswahl Beste/Direkt/Karte", (await n("#evBody .p .d")) > 0 && (await p.$$eval("#evBody .p .d", (a) => a.some((x) => /💳/.test(x.textContent)))) && (await n("[data-evbasis]")) === 3);
-    await p.click("[data-evbasis=direct]"); check("Karte: Basis „Direkt“ blendet 💳 aus", !(await p.$$eval("#evBody .p .d", (a) => a.some((x) => /💳/.test(x.textContent))))); await p.click("[data-evbasis=best]");
+    check("Karte: Kartenpreise erscheinen (Eigeneingabe) und Auswahl Beste/Direkt/Karte", (await n("#evBody .p .d")) > 0 && (await p.$$eval("#evBody .p .d", (a) => a.some((x) => /Karte/.test(x.textContent)))) && (await n("[data-evbasis]")) === 3);
+    await p.click("[data-evbasis=direct]"); check("Karte: Basis „Direkt“ blendet Kartenpreise aus", !(await p.$$eval("#evBody .p .d", (a) => a.some((x) => /Karte/.test(x.textContent))))); await p.click("[data-evbasis=best]");
     // laufende Prüfung
     for (const [days, expect] of [[35, /Stimmen die Preise/], [70, /nicht mehr angewendet/]]) {
       await p.evaluate((d) => { const c = JSON.parse(localStorage.getItem("evCards")); c[0].at = new Date(Date.now() - d * 864e5).toISOString(); localStorage.setItem("evCards", JSON.stringify(c)); }, days);
       await p.reload(); await p.waitForSelector("#evBody .list .rtitem", T); await p.waitForTimeout(300);
-      const cardRows = await p.$$eval("#evBody .p .d", (a) => a.filter((x) => /💳/.test(x.textContent)).length);
+      const cardRows = await p.$$eval("#evBody .p .d", (a) => a.filter((x) => /Karte/.test(x.textContent)).length);
       check(`Karte: ${days} Tage nicht bestätigt → Hinweis${days > 60 ? ", Karte wird nicht mehr angewendet" : ", Karte noch angewendet"}`, expect.test(await tx("#evBody .warnbox")) && (days > 60 ? cardRows === 0 : cardRows > 0), await tx("#evBody .warnbox"));
     }
     answer = false; await p.click("[data-cardok]"); check("Karte: „Stimmt noch“ zeigt die Werte; abgebrochen → Hinweis bleibt", /AC 0,49/.test(dlg.at(-1)) && (await n("#evBody .warnbox")) === 1);
@@ -216,19 +216,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check("Route: Tauschknopf sitzt rechts mittig zwischen Start und Ziel", sw.rechts >= 0 && sw.rechts < 30 && sw.mitte < 3, sw);
     await p.click("#rtBody [data-rtgo]"); await p.waitForSelector("#rtBody .rtlist .rtitem", T);
     await p.waitForFunction(() => !document.querySelector("#rtBody .spin-dot"), null, T);
-    check("Route (E-Modus): Ladestationen an der Strecke", /STROM/.test(await tx(".rtsum")) && (await n("#rtBody .rtlist .rtitem")) >= 1);
+    check("Route (E-Modus): Ladestationen an der Strecke", /strom/i.test(await tx(".rtsum")) && (await n("#rtBody .rtlist .rtitem")) >= 1);
     await p.click("#seg [data-f=e5]"); await p.waitForSelector("#rtBody .rthero", T);
-    check("Route (Kraftstoff): Tankstellen an der Strecke", !/STROM/.test(await tx(".rtsum")) && (await n("#rtBody .rtlist .rtitem")) >= 1);
+    check("Route (Kraftstoff): Tankstellen an der Strecke", !/strom/i.test(await tx(".rtsum")) && (await n("#rtBody .rtlist .rtitem")) >= 1);
     {
-      await p.click("#btnLevel"); await p.waitForSelector("#dlgLevel[open]"); await p.click('[data-lvlk="res"]'); await p.waitForSelector("#rtBody .rthero, #rtBody .rtlist", T); await p.waitForTimeout(400);
+      await p.click("#rtBody [data-lvlopen]"); await p.waitForSelector("#dlgLevel[open]"); await p.click('[data-lvlk="res"]'); await p.waitForSelector("#rtBody .rthero, #rtBody .rtlist", T); await p.waitForTimeout(400);
             check("Füllstand (Route): Zeile mit Stand, Menge und Reichweite (Reserve · ≈ 46,5 l · 50 km)", /Reserve/.test(await tx("#rtBody .rtlevel")) && /46,5 l/.test(await tx("#rtBody .rtlevel")) && /50 km/.test(await tx("#rtBody .rtlevel")), await tx("#rtBody .rtlevel"));
       // kleiner Tank, hoher Verbrauch: bei ¼ reichen nur ≈ 4 km → Tankstellen weiter vorn auf der Strecke sind „außer Reichweite“
       await p.evaluate(() => { localStorage.setItem("tank", "5"); localStorage.setItem("cons", "30"); });
-      await p.click("#btnLevel"); await p.click('[data-lvlk="0.25"]'); await p.waitForTimeout(500);
+      await p.click("#rtBody [data-lvlopen]"); await p.click('[data-lvlk="0.25"]'); await p.waitForTimeout(500);
       const far = await p.$$eval("#rtBody .rtitem", (a) => a.filter((x) => /net erreichbar|außer Reichweite/.test(x.textContent)).length), hero = await tx("#rtBody .rthero, #rtBody .empty, #rtBody .rtsum");
       check("Füllstand (Route): Tankstellen jenseits von 90 % der Reichweite sind „außer Reichweite“ und nie die beste", far >= 1 && !/net erreichbar|außer Reichweite/.test(await tx("#rtBody .rthero")), { far, hero: hero.slice(0, 200) });
       await p.evaluate(() => { localStorage.removeItem("tank"); localStorage.removeItem("cons"); });
-      await p.click("#btnLevel"); await p.click('[data-lvlk=""]'); await p.waitForTimeout(300);
+      await p.click("#rtBody [data-lvlopen]"); await p.click('[data-lvlk=""]'); await p.waitForTimeout(300);
     }
     await p.click("#seg [data-f=ev]"); await p.click("#tabbar [data-tab=preise]"); await p.waitForSelector("#evBody .list .rtitem", T);
 

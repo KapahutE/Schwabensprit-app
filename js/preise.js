@@ -52,20 +52,20 @@ function renderFavs() {
   const rows = favs.map((f) => {
     const hit = favStation(f), s = hit?.s;
     if (!hit) missing = true;
-    let right;
+    let right;   // rechts: Preis und Abstand zum günstigsten (wie in der Liste)
     if (!s) right = `<span class="st">${(favBases(f).length || store.get("tk", "")) && (favBusy || !favTry) ? "lädt …" : "kein aktueller Preis"}</span>`;
     else if (hasPrice(s)) {
       const d = best == null ? null : s[fuel] - best;
       const df = d == null ? "" : Math.abs(d) < 0.0005 ? (hit.here ? say("billigschde", "günstigste") : "± 0 ct") : ct(d);
-      right = `<span class="pr">${price(s[fuel])}</span><span class="df ${d != null && d < -0.0005 ? "lo" : d > 0.0005 ? "hi" : ""}">${df}</span>`;
+      right = `<span class="p"><b>${price(s[fuel])}</b><span class="d">${df}</span></span>`;
     } else {
       const stt = state(s);
       right = `<span class="st">${stt.open ? `kein ${FUELS[fuel]}` : `zu${stt.short ? " · " + esc(stt.short.replace(/^öffnet /, "ab ")) : ""}`}</span>`;
     }
-    return `<button class="frow" data-fav="${esc(f.id)}">${badge(s || f, s && hit.here ? lv(s) : s && hasPrice(s) ? "mid" : "off")}
-      <span class="nm">${esc(f.brand)} <span>· ${esc(f.place)}</span></span>${right}</button>`;
+    return `<button class="frow" data-fav="${esc(f.id)}">${badge(s || f, s && hit.here ? lv(s) : s && hasPrice(s) ? "mid" : "off", hit?.here ? "" : "nolv")}
+      <span class="nm">${esc(f.brand)}<span>${esc(f.place)}</span></span>${right}</button>`;
   }).join("");
-  el.innerHTML = `<section class="card favcard"><div class="favhead"><b>★ ${say("Meine Tankstella", "Meine Tankstellen")}</b><button id="btnFavEdit" type="button">Bearbeiten</button></div>${rows}</section>`;
+  el.innerHTML = `<section class="card favcard"><div class="sec"><h2>${say("Meine Tankstella", "Meine Tankstellen")}</h2><button class="btn text" id="btnFavEdit" type="button">Bearbeiten</button></div><div class="list">${rows}</div></section>`;
   if (missing) loadFavData();
 }
 function toggleFav(id) {
@@ -74,27 +74,27 @@ function toggleFav(id) {
   if (!s) return;
   const entry = { id: s.id, brand: s.brand, place: s.place, street: s.street, lat: s.lat, lng: s.lng };
   if (favs.length >= FAV_MAX) return openFavDialog(entry);
-  favs.push(entry); toast(say("★ Als Favorit gmerkt.", "★ Als Favorit gemerkt.")); saveFavs();
+  favs.push(entry); toast(say("Als Favorit gmerkt.", "Als Favorit gemerkt.")); saveFavs();
 }
 // Bearbeiten (sortieren, entfernen) bzw. – wenn schon 3 gemerkt sind – auswählen, welcher ersetzt wird
 let favReplace = null;
 function openFavDialog(replaceWith = null) {
   favReplace = replaceWith;
   $("#favTitle").textContent = replaceWith ? "Welchen Favoriten ersetzen?" : "Meine Tankstellen";
-  $("#favHint").textContent = replaceWith ? `Es sind schon ${FAV_MAX} Favoriten gemerkt. ${replaceWith.brand} · ${replaceWith.place} ersetzt:` : "Reihenfolge ändern oder entfernen. Neue Favoriten über ☆ in der Detailansicht einer Tankstelle.";
+  $("#favHint").textContent = replaceWith ? `Es sind schon ${FAV_MAX} Favoriten gemerkt. ${replaceWith.brand} · ${replaceWith.place} ersetzt:` : "Reihenfolge ändern oder entfernen. Neue Favoriten über den Stern in der Detailansicht einer Tankstelle.";
   paintFavDialog();
   if (!$("#dlgFav").open) $("#dlgFav").showModal();
 }
 function paintFavDialog() {
   $("#favList").innerHTML = favs.length ? favs.map((f, i) => `<div class="favedit"><span class="nm">${esc(f.brand)} · ${esc(f.place)}</span>
-    ${favReplace ? `<button class="btn" style="width:auto;padding:0 14px" data-favrep="${i}">Ersetzen</button>`
-      : `<button data-favmove="${i}:-1" ${i ? "" : "disabled"} aria-label="nach oben">▲</button><button data-favmove="${i}:1" ${i < favs.length - 1 ? "" : "disabled"} aria-label="nach unten">▼</button><button data-favdel="${i}" aria-label="entfernen">✕</button>`}</div>`).join("")
+    ${favReplace ? `<button class="btn secondary" data-favrep="${i}">Ersetzen</button>`
+      : `<button data-favmove="${i}:-1" ${i ? "" : "disabled"} aria-label="nach oben">${ico("up")}</button><button data-favmove="${i}:1" ${i < favs.length - 1 ? "" : "disabled"} aria-label="nach unten">${ico("down")}</button><button data-favdel="${i}" aria-label="entfernen">${ico("x")}</button>`}</div>`).join("")
     : `<p class="small">Noch keine Favoriten.</p>`;
 }
 $("#favList").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.dataset.favrep != null) { favs[+b.dataset.favrep] = favReplace; favReplace = null; $("#dlgFav").close(); toast(say("★ Als Favorit gmerkt.", "★ Als Favorit gemerkt.")); return saveFavs(); }
+  if (b.dataset.favrep != null) { favs[+b.dataset.favrep] = favReplace; favReplace = null; $("#dlgFav").close(); toast(say("Als Favorit gmerkt.", "Als Favorit gemerkt.")); return saveFavs(); }
   if (b.dataset.favdel != null) favs.splice(+b.dataset.favdel, 1);
   if (b.dataset.favmove) { const [i, d] = b.dataset.favmove.split(":").map(Number); [favs[i], favs[i + d]] = [favs[i + d], favs[i]]; }
   paintFavDialog(); saveFavs();
@@ -104,7 +104,7 @@ $("#btnFavClose").addEventListener("click", () => { favReplace = null; $("#dlgFa
 async function openFav(id) {
   if (byId(id)) return openDetail(id);
   const f = favs.find((x) => x.id === id), b = f && favBases(f)[0];
-  if (!b) return toast(store.get("tk", "") ? "Diese Tankstelle liegt außerhalb des Datengebiets." : "Kein aktueller Preis – außerhalb des Datengebiets. Für Live-Preise unter ⚙ den Tankerkönig-Schlüssel eintragen.", 5000);
+  if (!b) return toast(store.get("tk", "") ? "Diese Tankstelle liegt außerhalb des Datengebiets." : "Kein aktueller Preis – außerhalb des Datengebiets. Für Live-Preise in den Einstellungen den Tankerkönig-Schlüssel eintragen.", 5000);
   loc = { mode: "base", baseId: b.id };
   radius = Math.min(25, Math.max(radius, Math.ceil(distKm(b.lat, b.lng, f.lat, f.lng)) + 1));
   store.set("radius", String(radius));
@@ -113,7 +113,6 @@ async function openFav(id) {
 }
 
 // ---- Preisprognose: im GitHub-Ablauf gelernt und am Rückblick geprüft (forecast.json)
-const SPARK = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg>`;
 const eurA = (v) => eur2s(v) + "\u00a0€";
 const dtLabel = (iso) => new Date(iso).toLocaleString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + " Uhr";
 const fcErr = (fc, t) => { const h = Math.min(12, Math.max(1, Math.round((t - deNow()) / 36e5))); return (fc.quality.mae[h - 1] ?? fc.quality.mae_avg) / 100; };
@@ -161,9 +160,9 @@ function fcChart(P) {
   const { fc, cur, pts, bt, bo } = P, now = deNow();
   const line = [...(cur != null ? [[now, cur]] : []), ...pts.map(([t, o]) => [t, o.v])];
   const band = pts.map(([t, o]) => [t, o.v - fcErr(fc, t), o.v + fcErr(fc, t)]);
-  return `${lineChart([{ name: "Günstigster Preis (Prognose)", cls: "proj", pts: line, band }], { mark: [bt, bo.v], markLabel: `≈ ${eurA(bo.v)}` })}
-    <div class="legend"><span><i class="k proj"></i>günstigster Preis im Umkreis, Prognose</span><span><i class="kr" style="background:var(--lo);opacity:.25"></i>übliche Abweichung</span></div>
-    <p class="small" style="margin:10px 0 0">${say(
+  return `${lineChart([{ name: "Günstigster Preis (Prognose)", cls: "proj", pts: line, band }], { mark: [bt, bo.v], markLabel: `≈ ${eurA(bo.v)}`, h: 160 })}
+    <div class="legend"><span><i class="k proj"></i>günstigster Preis im Umkreis, Prognose</span><span><i class="kr band"></i>übliche Abweichung</span></div>
+    <p class="small">${say(
       `Lernendes Modell aus ${fmtNum(fc.days, 0)} Däg Daten. Im Rückblick-Test im Schnitt ±${fmtNum(fc.quality.mae_avg, 1)} ct dernebe – „dr Preis bleibt, wie er isch“ ±${fmtNum(fc.quality.naive_avg, 1)} ct. Ohne Gewähr, gell.`,
       `Lernendes Modell aus ${fmtNum(fc.days, 0)} Tagen Daten. Im Rückblick-Test im Schnitt ±${fmtNum(fc.quality.mae_avg, 1)} ct daneben – die Annahme „Preis bleibt gleich“ ±${fmtNum(fc.quality.naive_avg, 1)} ct. Keine Garantie.`)}</p>`;
 }
@@ -179,17 +178,18 @@ const labelOf = (id) => { const s = byId(id); return s ? `${s.brand}, ${s.place}
 
 // ---- Bereich „Preise“: Favoriten, Startkarte, Lohnt sich, Wann tanka?, Tankstellen
 function preiseHtml() {
-  let h = `<div id="favs"></div><div id="noonwarn"></div>`;
+  let h = `<div id="noonwarn"></div>`;
   h += `<div id="health">${healthHtml}</div>`;
   const exp = store.get("tokenExp", ""), left = exp ? Math.ceil((new Date(exp + "T23:59:59") - Date.now()) / 864e5) : null;
   if (token() && left != null && left <= 14)
-    h += `<div class="card notice warnbox"><span class="ic">🔑</span><div><b>${left < 0 ? "GitHub-Schlüssel ist abgelaufen" : `GitHub-Schlüssel läuft ${left === 0 ? "heute" : left === 1 ? "morgen" : `in ${left} Tagen`} ab`}</b><br>
-      Bei GitHub neu erstellen (oder „Regenerate“) und unter ⚙ eintragen – sonst kommen keine Preise mehr an.
-      <div class="row" style="margin-top:10px"><a class="btn secondary" href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">Zu GitHub</a><button class="btn" id="btnSetup">Einstellungen</button></div></div></div>`;
+    h += `<div class="card notice warnbox"><span class="ic">${ico("key")}</span><div><b>${left < 0 ? "GitHub-Schlüssel ist abgelaufen" : `GitHub-Schlüssel läuft ${left === 0 ? "heute" : left === 1 ? "morgen" : `in ${left} Tagen`} ab`}</b><br>
+      Bei GitHub neu erstellen (oder „Regenerate“) und in den Einstellungen eintragen – sonst kommen keine Preise mehr an.
+      <div class="row"><a class="btn secondary" href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">Zu GitHub</a><button class="btn secondary" id="btnSetup">Einstellungen</button></div></div></div>`;
+  const toSetup = `<div class="row"><button class="btn secondary" id="btnSetup">${say("Eistellunga", "Einstellungen")}</button></div>`;
   if (view.src.type === "partial")
-    h += `<div class="card notice"><span class="ic">ℹ️</span><div><b>Teilweise außerhalb des Datengebiets.</b> Vollständige Daten liegen hier nur bis ≈ ${coverKm(view.center.lat, view.center.lng)} km vor – wähle einen kleineren Radius oder trage unter ⚙ deinen Tankerkönig-Schlüssel für Live-Preise ein.</div></div>`;
+    h += `<div class="card notice"><span class="ic">${ico("info")}</span><div><b>Teilweise außerhalb des Datengebiets.</b> Vollständige Daten liegen hier nur bis ≈ ${coverKm(view.center.lat, view.center.lng)} km vor – wähle einen kleineren Radius oder trage in den Einstellungen deinen Tankerkönig-Schlüssel für Live-Preise ein.${toSetup}</div></div>`;
   if (view.src.type === "none")
-    h += `<div class="card notice"><span class="ic">ℹ️</span><div><b>Dieser Ort liegt außerhalb des Datengebiets.</b> Für Live-Preise trage unter ⚙ deinen Tankerkönig-Schlüssel ein.</div></div>`;
+    h += `<div class="card notice"><span class="ic">${ico("info")}</span><div><b>Dieser Ort liegt außerhalb des Datengebiets.</b> ${say("Für Live-Preise trag en de Eistellunga dein Tankerkönig-Schlüssel ei.", "Für Live-Preise trage in den Einstellungen deinen Tankerkönig-Schlüssel ein.")}${toSetup}</div></div>`;
 
   const lv = levelFn();
   // Füllstand: Tankstellen außerhalb der Reichweite zählen nicht für „Günstigste“, Ersparnis und „besser mit Anfahrt“
@@ -205,49 +205,49 @@ function preiseHtml() {
   if (best && near && best.id !== near.id && best.dist != null) {
     const net = fillCost(near) - fillCost(best), trip = km(2 * best.dist * ROAD);
     drive = smart.id === best.id
-      ? (net > 0.05 ? say(`🚗 Lohnt sich au mit Anfahrt: ${eur2(net)} gspart gegenüber dr nächschde Tankstell.`, `🚗 Lohnt sich auch mit Anfahrt: ${eur2(net)} gespart gegenüber der nächsten Tankstelle.`) : "")
-      : net <= 0 ? say(`🚗 Mit Hin- ond Rückfahrt (≈ ${trip}) zahlsch do ${eur2(-net)} drauf – unte steht, wo sich's lohnt.`, `🚗 Mit Hin- und Rückfahrt (≈ ${trip}) zahlst du hier ${eur2(-net)} drauf – unten steht, wo es sich lohnt.`)
-      : say(`🚗 Mit Anfahrt bleibet bloß ${eur2(net)} – unte lohnt sich's mehr.`, `🚗 Mit Anfahrt bleiben nur ${eur2(net)} – unten lohnt es sich mehr.`);
+      ? (net > 0.05 ? say(`Lohnt sich au mit Anfahrt: ${eur2(net)} gspart gegenüber dr nächschde Tankstell.`, `Lohnt sich auch mit Anfahrt: ${eur2(net)} gespart gegenüber der nächsten Tankstelle.`) : "")
+      : net <= 0 ? say(`Mit Hin- ond Rückfahrt (≈ ${trip}) zahlsch do ${eur2(-net)} drauf – unte steht, wo sich's lohnt.`, `Mit Hin- und Rückfahrt (≈ ${trip}) zahlst du hier ${eur2(-net)} drauf – unten steht, wo es sich lohnt.`)
+      : say(`Mit Anfahrt bleibet bloß ${eur2(net)} – unte lohnt sich's mehr.`, `Mit Anfahrt bleiben nur ${eur2(net)} – unten lohnt es sich mehr.`);
   }
 
   // Mit Hin- und Rückfahrt kann eine andere Tankstelle unterm Strich besser sein als die mit dem niedrigsten Preis (eine Zeile in der Karte)
   const better = best && smart && smart.id !== best.id ? { s: smart, gain: fillCost(best) - fillCost(smart) } : null;
   const alt = better && better.gain >= 0.05 ? `<button class="alt" data-detail="${esc(better.s.id)}" aria-label="${say("Mit Hin- ond Rückfahrt besser", "Mit Hin- und Rückfahrt besser")}: ${esc(better.s.brand)}, ${esc(better.s.place)}, ${eur2(better.gain)} günstiger">
-        <div class="grow"><div class="mini">🚗 ${say("Mit Hin- ond Rückfahrt besser:", "Mit Hin- und Rückfahrt besser:")}</div>
+        ${ico("car")}<div class="grow"><div class="mini">${say("Mit Hin- ond Rückfahrt besser:", "Mit Hin- und Rückfahrt besser:")}</div>
           <div class="altwho"><b class="altp">${price(better.s[fuel])}</b><span class="altn">${esc(better.s.brand)} · ${km(better.s.dist)}</span></div></div>
         <span class="tag2">−${eur2(better.gain)}</span>${CHEV}</button>` : "";
   if (best) {
     const stt = state(best), save = avgNow - best[fuel];
     h += `<section class="card hero">
-      <span class="eyebrow">${say("Am billigschde", "Günstigste")} · ${FUELS[fuel]} · ${radius} km</span>
+      <span class="eyebrow">${say("Am billigschde", "Günstigste")}<span class="vh"> · ${FUELS[fuel]}</span><span id="heroStale"></span></span>
       <div class="pricerow"><div class="price">${priceN(best[fuel])}<span class="cur">€</span></div>
         ${okPrice.length > 1 && save > 0.0005 ? `<div class="save"><span class="eyebrow">${say("Gspart", "Ersparnis")}</span><b>${eur2(save * NEEDL)}</b><span>bei ${NEEDT} ggü. Ø</span></div>` : ""}</div>
       <div class="station">${badge(best, lv(best), "lg")}
         <div style="min-width:0"><div class="where">${esc(best.brand)} · ${esc(best.place)}</div>
         <div class="sub">${esc(best.street)} · ${km(best.dist)}${stt.short ? " · " + esc(stt.short) : ""}</div></div></div>
-      <div class="row" id="heroPills">
-        ${okPrice.length > 1 && save > 0.0005 ? pill(-save, `${ct(-save)} unter Ø`) : ""}
+      ${SW() && okPrice.length > 1 && save > 0.0005 ? `<p class="quip"><span>${brezel(save * NEEDL)}</span></p>` : ""}
+      <div class="pills" id="heroPills">
+        ${okPrice.length > 1 && save > 0.0005 ? pill(-save, `${ct(save).replace("+", "")} unter Ø`) : ""}
       </div>
-      ${SW() && okPrice.length > 1 && save > 0.0005 ? `<p class="quip">🥨 ${brezel(save * NEEDL)}</p>` : ""}
-      ${drive && !alt ? `<p class="quip">${drive}</p>` : ""}
+      ${drive && !alt ? `<p class="quip">${ico("car")}<span>${drive}</span></p>` : ""}
       <div class="row two">
-        <button class="btn" data-route="${esc(best.id)}">${NAV} Route</button>
+        <button class="btn" data-route="${esc(best.id)}">${NAV}Route</button>
         <button class="btn secondary" data-detail="${esc(best.id)}">Details</button>
       </div>${alt}
     </section>`;
   } else if (withPrice.length) {
-    h += `<div class="card empty"><div class="bigic">⛽</div><b>${say("Koi Tankstell in Reichweit", "Keine Tankstelle in Reichweite")}</b><p>${say(`Bei ≈ ${fmtNum(range, 0)} km Reichweit isch koi Tankstell mit ${FUELS[fuel]} erreichbar.`, `Bei ≈ ${fmtNum(range, 0)} km Reichweite ist keine Tankstelle mit ${FUELS[fuel]} erreichbar.`)}</p></div>`;
+    h += `<div class="card empty">${ico("fuel", "bigic")}<b>${say("Koi Tankstell in Reichweit", "Keine Tankstelle in Reichweite")}</b><p>${say(`Bei ≈ ${fmtNum(range, 0)} km Reichweit isch koi Tankstell mit ${FUELS[fuel]} erreichbar.`, `Bei ≈ ${fmtNum(range, 0)} km Reichweite ist keine Tankstelle mit ${FUELS[fuel]} erreichbar.`)}</p></div>`;
   } else if (view.src.type !== "none") {
-    h += `<div class="card empty"><div class="bigic">🌙</div><b>${say("Grad hot älles zu", "Gerade alles zu")}</b><p>${say(`Im Umkreis vo ${radius} km hot koi Tankstell mit ${FUELS[fuel]} offa. Morga isch au no a Dag.`, `Im Umkreis von ${radius} km ist keine Tankstelle mit ${FUELS[fuel]} geöffnet.`)}</p></div>`;
+    h += `<div class="card empty">${ico("moon", "bigic")}<b>${say("Grad hot älles zu", "Gerade alles zu")}</b><p>${say(`Im Umkreis vo ${radius} km hot koi Tankstell mit ${FUELS[fuel]} offa. Morga isch au no a Dag.`, `Im Umkreis von ${radius} km ist keine Tankstelle mit ${FUELS[fuel]} geöffnet.`)}</p></div>`;
   }
-  h += `<div id="when"></div>`;
+  h += `<div id="when"></div><div id="favs"></div>`;
 
   if (view.stations.length) {
     h += `<div class="sec"><h2>${say("Tankstella", "Tankstellen")}</h2>
-      <div class="seg mini"><button data-view="list" class="${viewMode === "list" ? "on" : ""}">Liste</button><button data-view="map" class="${viewMode === "map" ? "on" : ""}">Karte</button></div></div>
+      <div class="seg mini"><button data-view="list" class="${viewMode === "list" ? "on" : ""}" aria-pressed="${viewMode === "list"}">Liste</button><button data-view="map" class="${viewMode === "map" ? "on" : ""}" aria-pressed="${viewMode === "map"}">Karte</button></div></div>
       <div class="chips sortrow">
         ${viewMode === "list" ? `<div class="seg mini" role="group" aria-label="Sortierung"><button class="${sortBy === "price" ? "on" : ""}" data-sort="price" aria-pressed="${sortBy === "price"}">Preis</button><button class="${sortBy === "dist" ? "on" : ""}" data-sort="dist" aria-pressed="${sortBy === "dist"}">Nähe</button><button class="${sortBy === "value" ? "on" : ""}" data-sort="value" aria-pressed="${sortBy === "value"}" title="Preis inklusive Weg dorthin">Anfahrt</button></div>` : ""}
-        <button class="chip ${onlyOpen ? "on" : ""}" data-open aria-pressed="${onlyOpen}">${say("Nur offa", "Nur offen")}</button>
+        <button class="chip ${onlyOpen ? "on" : ""}" data-open aria-pressed="${onlyOpen}">${onlyOpen ? ico("check") : ""}${say("Nur offa", "Nur offen")}</button>
       </div>`;
     if (viewMode === "map") {
       h += `<div class="card mapcard" id="mapslot"></div>`;
@@ -263,10 +263,9 @@ function preiseHtml() {
         const out = has && far(s);
         h += `<button class="item${has && !out ? "" : " closed"}" data-detail="${esc(s.id)}">
           ${badge(s, lv(s))}
-          <div class="info"><div class="name"><span>${esc(s.brand)}</span>${isFav(s.id) ? `<span class="favstar">★</span>` : ""}${stt.open && stt.short ? `<span class="tag">${esc(stt.short)}</span>` : ""}</div>
+          <div class="info"><div class="name"><span>${esc(s.brand)}</span>${isFav(s.id) ? STAR : ""}${stt.open && stt.short ? `<span class="tag">${esc(stt.short)}</span>` : ""}</div>
             <div class="addr">${km(s.dist)} · ${esc(s.place)}, ${esc(s.street)}</div></div>
-          <div class="p">${has ? `<b>${price(s[fuel])}</b><div class="d">${out ? say("net erreichbar", "außer Reichweite") : d ? ct(d) : "günstigste"}</div>` : `<div class="d">${stt.open ? "kein " + FUELS[fuel] : "geschlossen"}${!stt.open && stt.short ? "<br>" + esc(stt.short) : ""}</div>`}</div>
-          ${CHEV}</button>`;
+          <div class="p">${has ? `<b>${price(s[fuel])}</b><div class="d">${out ? say("net erreichbar", "außer Reichweite") : d ? ct(d) : "günstigste"}</div>` : `<div class="d">${stt.open ? "kein " + FUELS[fuel] : "geschlossen"}${!stt.open && stt.short ? "<br>" + esc(stt.short) : ""}</div>`}</div></button>`;
       }
       if (!showAll && list.length > LIST_TOP)
         h += `<button class="morebtn" data-showall>${say(`Älle ${list.length} aazeige`, `Alle ${list.length} anzeigen`)}</button>`;
@@ -331,22 +330,22 @@ function whenHead(sum, P) {
   const best = P.ok ? say(`geg ${at(P.bt)} Uhr: ≈ ${eurA(P.bo.v)} bei ${where(P.bo)}`, `gegen ${at(P.bt)} Uhr: ≈ ${eurA(P.bo.v)} bei ${where(P.bo)}`) : "";
   const gainCt = P.ok ? `<b>${fmtNum(P.gain * 100, 1)} ct</b>` : "";
   const up = N ? fmtNum(N.info.avgUp * 100, 1) : "", L = fmtNum(NEED(), 0);
-  let ic = "⛽", title, sub = "", soon = false, go = null;
+  let ic = "fuel", title, sub = "", soon = false, go = null;
   if (stale) {
-    ic = "⏳";
+    ic = "hourglass";
     title = say("Grad laufet d'Erhöhunga", "Erhöhungen laufen gerade");
     sub = say(`Die Preise oba sind vom Abruf um ${hm(new Date(view.updated))} Uhr ond wohl scho überholt.`, `Die Preise oben sind vom Abruf um ${hm(new Date(view.updated))} Uhr und wohl schon überholt.`)
       + (P.ok ? say(` Am billigschde wird's voraussichtlich ${best}.`, ` Am günstigsten voraussichtlich ${best}.`)
         : N?.recover ? say(` Bis etwa ${N.recover} Uhr wird's Stück für Stück wieder billiger.`, ` Bis etwa ${N.recover} Uhr wird es Schritt für Schritt wieder günstiger.`) : "");
     if (P.ok) go = P.bo.s;
   } else if (P.ok && P.cur == null) {
-    ic = "🌙";
+    ic = "moon";
     title = say("Grad hot älles zu", "Gerade alles zu");
     sub = say(`Grad hot koi Tankstell im Umkreis offa. Am billigschde wird's voraussichtlich ${best}.`, `Gerade hat keine Tankstelle im Umkreis geöffnet. Am günstigsten voraussichtlich ${best}.`);
     go = P.bo.s;
   } else if (N && mins < 720) {
     const left = 720 - mins;
-    ic = "⏰"; soon = left <= 60;
+    ic = "clock"; soon = left <= 60;
     title = say(`${soon ? "Etz aber gschwind: " : ""}no <span class="cd">${dur(left)}</span> bis zum Preissprung`, `${soon ? "Jetzt schnell: " : ""}noch <span class="cd">${dur(left)}</span> bis zur Preiserhöhung`);
     sub = say(`Um 12 Uhr ganget d'Preis nauf – im Schnitt um ${up} ct. Vorher tanka spart bei ${L} l rund ${eur2(N.info.avgUp * NEED())}.`,
       `Um 12 Uhr steigen die Preise – im Schnitt um ${up} ct. Vorher tanken spart bei ${L} l rund ${eur2(N.info.avgUp * NEED())}.`);
@@ -359,14 +358,14 @@ function whenHead(sum, P) {
       go = P.bo.s;
     }
   } else if (N && mins < 780) {
-    ic = "⏰";
+    ic = "clock";
     title = say("Grad goht's nauf", "Gerade wird erhöht");
     sub = say(`Seit 12 Uhr erhöhet d'Tankstella nach ond nach – im Schnitt um ${up} ct.`, `Seit 12 Uhr erhöhen die Tankstellen nach und nach – im Schnitt um ${up} ct.`)
       + (P.ok ? say(` Am billigschde wird's voraussichtlich ${best}.`, ` Am günstigsten voraussichtlich ${best}.`)
         : say(` ${N.recover ? `Bis etwa ${N.recover} Uhr` : "Bis zum Obend"} wird's dann Stück für Stück wieder billiger.`, ` ${N.recover ? `Bis etwa ${N.recover} Uhr` : "Bis zum Abend"} wird es dann Schritt für Schritt wieder günstiger.`));
     if (P.wait) go = P.bo.s;
   } else if (N && (N.recover == null || now.getHours() < N.recover)) {
-    ic = "⏰";
+    ic = "clock";
     if (P.ok && !P.wait) {
       title = say("Etz tanka passt scho", "Jetzt tanken ist in Ordnung");
       sub = say(`Um 12 Uhr isch's im Schnitt um ${up} ct nauf. Laut Prognose wird's in de nächschde 12 Stond aber net arg billiger als etz (${eurX(P.cur)}).`,
@@ -380,7 +379,7 @@ function whenHead(sum, P) {
       if (P.wait) go = P.bo.s;
     }
   } else if (P.wait) {
-    ic = SPARK;
+    ic = "trend";
     title = say("Warta lohnt sich!", "Warten lohnt sich voraussichtlich");
     sub = say(`Geg ${at(P.bt)} Uhr wird's voraussichtlich <b>${fmtNum(P.gain * 100, 1)} ct billiger</b>: ≈ ${eurA(P.bo.v)} bei ${where(P.bo)}. Also bloß net hudla!`,
       `Gegen ${at(P.bt)} Uhr ca. <b>${fmtNum(P.gain * 100, 1)} ct günstiger</b>: ≈ ${eurA(P.bo.v)} bei ${where(P.bo)}.`);
@@ -391,13 +390,13 @@ function whenHead(sum, P) {
     sub = say(`Nauf goht's erscht wieder morga um 12 Uhr (im Schnitt +${up} ct). Bis dahin ka mr in Ruh tanka.`,
       `Erhöht wird erst wieder morgen um 12 Uhr (im Schnitt +${up} ct). Bis dahin kann man in Ruhe tanken.`);
   } else if (P.ok) {
-    ic = SPARK;
+    ic = "trend";
     title = say("Etz tanka passt scho", "Jetzt tanken ist in Ordnung");
     sub = say(`In de nächschde 12 Stond wird's voraussichtlich net arg billiger als etz (${eurX(P.cur)}).`, `In den nächsten 12 Stunden wird es voraussichtlich nicht deutlich günstiger als jetzt (${eurX(P.cur)}).`);
   } else if (sum && sum.days > 1) {
     // ohne Prognose und ohne 12-Uhr-Regel: typische Tageszeit
     const hNow = now.getHours(), devNow = sum.hourAvg[hNow];
-    ic = CLOCK;
+    ic = "clock";
     if (devNow == null) return null;
     if (devNow <= sum.hourAvg[sum.bestHour] + 0.01) {
       title = say("Etz isch a guate Zeit", "Jetzt ist eine gute Zeit");
@@ -412,21 +411,21 @@ function whenHead(sum, P) {
     }
   } else return null;
   const btn = go ? `<div class="row"><button class="btn secondary" data-detail="${esc(go.id)}">${say("Zur Tankstell", "Zur Tankstelle")}: ${esc(go.brand)}</button></div>` : "";
-  return { soon, html: `<div class="tiphead"><div class="ic">${ic}</div><div><b>${title}</b><div class="sub">${sub}</div></div></div>${btn}` };
+  return { soon, html: `<div class="tiphead"><svg class="i" aria-hidden="true"><use href="#i-${ic}"/></svg><b>${title}</b></div><p class="lead">${sub}</p>${btn}` };
 }
-// ---- Tank-Rat: Füllstand (⛽ neben dem Ort, gilt 3 Tage) + Prognose + 12-Uhr-Regel → was jetzt sinnvoll ist
+// ---- Tank-Rat: Füllstand (neben dem Ort, gilt 3 Tage) + Prognose + 12-Uhr-Regel → was jetzt sinnvoll ist
 function tankrat(P) {
   const x = levelGet("fuel");
-  let txt = "";
+  let txt = "", low = false;
   if (x) {
     const range = Math.round(RANGE()), fill = NEED(), L = fmtNum(fill, 0);
     const noonUp = noonNow() && new Date(deNow()).getHours() < 12 && !noonStale() ? noonNow().info.avgUp : 0;
-    if (range < 100) txt = say(`⚠ Reichweite bloß ≈ ${range} km – etz tanka, net uff en günstigera Preis warta.`, `⚠ Reichweite nur ≈ ${range} km – jetzt tanken, nicht auf einen günstigeren Preis warten.`);
+    if ((low = range < 100)) txt = say(`Reichweite bloß ≈ ${range} km – etz tanka, net uff en günstigera Preis warta.`, `Reichweite nur ≈ ${range} km – jetzt tanken, nicht auf einen günstigeren Preis warten.`);
     else if (P?.ok && P.wait) txt = say(`Reichweite ≈ ${range} km – du kasch warta: geg ${hm(new Date(P.bt))} Uhr ≈ ${eur2(P.gain * fill)} billiger (${L} l).`, `Reichweite ≈ ${range} km – du kannst warten: gegen ${hm(new Date(P.bt))} Uhr ≈ ${eur2(P.gain * fill)} günstiger (${L} l).`);
-    else if (noonUp > 0.002) txt = say(`Reichweite ≈ ${range} km – vor 12 Uhr tanka spart ≈ ${eur2(noonUp * fill)} (${L} l).`, `Reichweite ≈ ${range} km – vor 12 Uhr tanken spart ≈ ${eur2(noonUp * fill)} (${L} l).`);
+    else if (noonUp > 0.002) txt = say(`Reichweite ≈ ${range} km – am beschta no vor 12 Uhr tanka.`, `Reichweite ≈ ${range} km – am besten noch vor 12 Uhr tanken.`);
     else txt = say(`Reichweite ≈ ${range} km – koi Grund z'warta, du tankscht ≈ ${L} l.`, `Reichweite ≈ ${range} km – kein Grund zu warten, du tankst ≈ ${L} l.`);
   }
-  return { txt, html: txt ? "" : `<p class="small" style="margin:0">${say("Wie voll isch dr Tank? Mit em ⛽ obe rechnet d'App gnauer.", "Wie voll ist der Tank? Mit dem ⛽ oben rechnet die App genauer.")}</p>` };
+  return { txt, low, html: txt ? "" : `<p class="small">${say("Wie voll isch dr Tank? Mit em Füllstand obe rechnet d'App gnauer.", "Wie voll ist der Tank? Mit dem Füllstand oben rechnet die App genauer.")}</p>` };
 }
 function renderWhen(headOnly = false) {
   const el = $("#when");
@@ -435,8 +434,10 @@ function renderWhen(headOnly = false) {
   if (!baseCache[view.base.id]?.history) { el.innerHTML = `<div class="skel" style="height:190px"></div>`; return; }
   const sum = anaSum, P = fcPlan(), head = whenHead(sum, P);
   const w = $("#noonwarn");
-  if (w) w.innerHTML = noonStale() ? `<div class="card notice warnbox"><span class="ic">⏳</span><div><b>Erhöhung läuft gerade</b><br>
-    Die Preise sind vom Abruf um ${hm(new Date(view.updated))} Uhr – seit 12 Uhr erhöhen die Tankstellen. Angezeigte Preise können schon überholt sein, der nächste Abruf kommt in wenigen Minuten.</div></div>` : "";
+  if (w) w.innerHTML = noonStale() ? `<div class="card notice warnbox"><span class="ic">${ico("hourglass")}</span><div>${say(`<b>Grad wird erhöht.</b> D'Preis send no von ${hm(new Date(view.updated))} Uhr, neue kommet glei.`, `<b>Erhöhung läuft gerade.</b> Die Preise sind noch von ${hm(new Date(view.updated))} Uhr, neue folgen gleich.`)}</div></div>` : "";
+  const hs = $("#heroStale");
+  if (hs) hs.textContent = noonStale() ? ` · Stand ${hm(new Date(view.updated))} Uhr` : "";
+  if (noonStale()) $("#stand").classList.remove("fresh");
   // Minutentakt: nur Überschrift neu; zur vollen Stunde alles (Markierung „jetzt“ im Streifen)
   if (headOnly && head && whenHour === new Date(deNow()).getHours() && $("#whenHead")) {
     $("#whenHead").innerHTML = head.html;
@@ -447,17 +448,17 @@ function renderWhen(headOnly = false) {
   const tipRow = sum && sum.days > 1 ? `<div class="wfact"><div>${say(`Am billigschde meischtens <b>${sum.bestHour}–${sum.bestHour + 1} Uhr</b> (${ct(sum.hourAvg[sum.bestHour])}), am deirschde ${sum.worstHour}–${sum.worstHour + 1} Uhr.`,
       `Meist am günstigsten <b>${sum.bestHour}–${sum.bestHour + 1} Uhr</b> (${ct(sum.hourAvg[sum.bestHour])}), am teuersten ${sum.worstHour}–${sum.worstHour + 1} Uhr.`)}${sum.bestWd != null ? say(` Billigschder Dag: ${WD_SCHW[sum.bestWd]}.`, ` Günstigster Wochentag: ${WD_LONG[sum.bestWd]}.`) : ""}</div>
       ${stripChart(sum.hourAvg)}
-      <div class="legend" style="margin-top:6px"><span><i class="kr" style="background:var(--lo)"></i>günstiger</span><span><i class="kr" style="background:var(--hi)"></i>teurer</span><span>▼ jetzt</span><span>ggü. Tagesschnitt</span></div></div>` : "";
-  const fcRow = P.ok ? `<div class="wfact"><b>${say("Prognose für de nächschde 12 Stond", "Prognose für die nächsten 12 Stunden")}</b>${fcChart(P)}</div>`
-    : P.fc?.ok ? `<p class="small wfact">📈 ${say("Für de nächschde Stond gibt's grad koi Prognose – se kommt mit em nägschda Abruf wieder.", "Für die nächsten Stunden liegt gerade keine Prognose vor – sie kommt mit dem nächsten Abruf wieder.")}</p>`
-    : P.fc ? `<p class="small wfact">📈 <b>${say("D'Preisprognose lernt no", "Preisprognose lernt noch")}.</b> ${fcLearning(P.fc)}</p>` : "";
-  const law = noonNow() ? `<p class="small" style="margin:12px 0 0">${noonLaw()} Beobachtet: ${fmtNum(noonNow().info.share * 100, 0)} % aller Preiserhöhungen der letzten Tage lagen zwischen 12 und 13 Uhr.</p>` : "";
+      <div class="legend"><span><i class="kr lo"></i>günstiger</span><span><i class="kr hi"></i>teurer</span><span><i class="nw"></i>jetzt</span><span>ggü. Tagesschnitt</span></div></div>` : "";
+  const fcRow = P.ok ? `<div class="wfact"><b class="t">${say("Prognose für de nächschde 12 Stond", "Prognose für die nächsten 12 Stunden")}</b>${fcChart(P)}</div>`
+    : P.fc?.ok ? `<p class="small wfact">${say("Für de nächschde Stond gibt's grad koi Prognose – se kommt mit em nägschda Abruf wieder.", "Für die nächsten Stunden liegt gerade keine Prognose vor – sie kommt mit dem nächsten Abruf wieder.")}</p>`
+    : P.fc ? `<p class="small wfact"><b>${say("D'Preisprognose lernt no", "Preisprognose lernt noch")}.</b> ${fcLearning(P.fc)}</p>` : "";
+  const law = noonNow() ? `<p class="small wfact">${noonLaw()} Beobachtet: ${fmtNum(noonNow().info.share * 100, 0)} % aller Preiserhöhungen der letzten Tage lagen zwischen 12 und 13 Uhr.</p>` : "";
   if (!head && !tipRow && !fcRow) { el.innerHTML = ""; return; }
   const TR = tankrat(P);
   // sichtbar: Überschrift mit einem Satz (und das Ergebnis des Tank-Rats, wenn ein Füllstand gewählt ist); alles Weitere unter „Mehr“
-  el.innerHTML = `<section class="card when${head?.soon ? " soon" : ""}"><span class="eyebrow">${say("Wann tanka?", "Wann tanken?")} · ${FUELS[fuel]}</span>
-    <div id="whenHead">${head ? head.html : ""}</div>${TR.txt ? `<p class="small wrat">${TR.txt}</p>` : ""}
-    <details class="tbl wmore" id="whenMore"${moreOpen ? " open" : ""}><summary>${"Mehr: Tank, Zeiten, Prognose"}</summary>${TR.html}${tipRow}${fcRow}${law}</details></section>`;
+  el.innerHTML = `<section class="card when${head?.soon ? " soon" : ""}"><span class="eyebrow">${say("Wann tanka?", "Wann tanken?")}</span>
+    <div id="whenHead">${head ? head.html : ""}</div>${TR.txt ? `<p class="wrat${TR.low ? " low" : ""}">${ico(TR.low ? "warn" : "fuel")}<span>${TR.txt}</span></p>` : ""}
+    <details class="tbl wmore" id="whenMore"${moreOpen ? " open" : ""}><summary>Mehr: Tank, Zeiten, Prognose</summary>${TR.html}${tipRow}${fcRow}${law}</details></section>`;
 }
 document.addEventListener("toggle", (e) => { if (e.target.id === "whenMore") moreOpen = e.target.open; }, true);
 setInterval(() => { if (!document.hidden) renderWhen(true); }, 30000);
@@ -495,25 +496,26 @@ async function renderDetail() {
   const tiles = Object.keys(FUELS).map((f) => {
     // gleicher Preis = gleicher Platz (nur echt günstigere Tankstellen zählen)
     const all = view.stations.filter((x) => hasPrice(x, f)), rank = hasPrice(s, f) ? 1 + all.filter((x) => x[f] < s[f] - 1e-6).length : 0;
-    return `<button class="ftile ${f === fuel ? "on" : ""}" data-fuel="${f}"><div class="n"><i class="${levelFn(f)(s)}"></i>${FUELS[f]}</div>
+    return `<button class="ftile ${f === fuel ? "on" : ""}" data-fuel="${f}" aria-pressed="${f === fuel}"><div class="n"><i class="lvm ${levelFn(f)(s)}"></i>${FUELS[f]}</div>
       <b>${hasPrice(s, f) ? price(s[f]) : "–"}</b>
-      <div class="r">${rank ? `Platz ${rank}/${all.length}` : stt.open ? "nicht angeboten" : "geschlossen"}</div></button>`;
+      <div class="r">${rank ? `Platz ${rank}/${all.length}` : stt.open ? "nicht angeboten" : ""}</div></button>`;
   }).join("");
   const all = view.stations.filter((x) => hasPrice(x));
   const diffNow = hasPrice(s) ? s[fuel] - mean(all.map((x) => x[fuel])) : null;
   $("#detailBody").innerHTML = `
-    <button class="back" id="btnBack"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Zurück</button>
+    <button class="back" id="btnBack">${ico("left")}Zurück</button>
     <div class="dhead">${badge(s, levelFn()(s), "xl")}
-      <div style="min-width:0"><h1>${esc(s.brand)}</h1><div class="sub">${esc(s.street)}, ${esc(s.place)} · ${km(s.dist)}</div></div>
-      <button class="favbtn" data-favtoggle="${esc(s.id)}" aria-label="${isFav(s.id) ? "Favorit entfernen" : "Als Favorit merken"}">${isFav(s.id) ? "★" : "☆"}</button></div>
-    <div class="row">
-      <span class="pill ${stt.open ? "ok" : ""}"><i></i>${stt.open ? "Geöffnet" : "Geschlossen"}${stt.text ? " · " + esc(stt.text.replace(/^geöffnet | geöffnet$/, "")) : ""}</span>
+      <div style="min-width:0"><h1>${esc(s.brand)}</h1><div class="sub">${esc(s.street)}, ${esc(s.place)}</div></div>
+      <button class="favbtn${isFav(s.id) ? " on" : ""}" data-favtoggle="${esc(s.id)}" aria-label="${isFav(s.id) ? "Favorit entfernen" : "Als Favorit merken"}" aria-pressed="${isFav(s.id)}">${ico("star", isFav(s.id) ? "f" : "")}</button></div>
+    <div class="pills">
+      <span class="pill plain">${ico("clock")}<span>${stt.open ? "Geöffnet" : "Geschlossen"}${stt.text ? " · " + esc(stt.text.replace(/^geöffnet | geöffnet$/, "")) : ""}</span></span>
+      ${s.dist != null ? `<span class="pill plain">${ico("pin")}<span>${km(s.dist)}</span></span>` : ""}
       ${diffNow != null && all.length > 1 ? pill(diffNow, `${ct(diffNow)} ggü. Ø jetzt`) : ""}
     </div>
     <div class="fuelgrid">${tiles}</div>
-    <button class="btn block" data-route="${esc(s.id)}">${NAV} Route mit Google Maps</button>
+    <button class="btn block" data-route="${esc(s.id)}">${NAV}Route mit Google Maps</button>
     ${hoursCard(s)}
-    <div id="dstats">${view.live ? "" : `<div class="skel" style="height:220px;margin-top:28px"></div>`}</div>
+    <div id="dstats">${view.live ? "" : `<div class="skel" style="height:220px"></div>`}</div>
     <p class="foot">Stand ${esc(ago(view.updated))}</p>`;
   if (view.live) return;
 
@@ -527,7 +529,7 @@ async function renderDetail() {
   const regPts = ts.map((t, i) => [t, regAvg[i]]).filter((p) => p[1] != null && !Number.isNaN(p[1]));
   let h = "";
   if (pts.length < 2) {
-    h = `<div class="card empty" style="margin-top:12px">Für diese Tankstelle gibt es noch zu wenige ${FUELS[fuel]}-Daten. Nach ein paar Stunden erscheint hier der Verlauf.</div>`;
+    h = `<div class="card empty">Für diese Tankstelle gibt es noch zu wenige ${FUELS[fuel]}-Daten. Nach ein paar Stunden erscheint hier der Verlauf.</div>`;
   } else {
     const vals = pts.map((p) => p[1]);
     const avg = mean(vals);
@@ -551,19 +553,19 @@ async function renderDetail() {
     h += `<div class="sec"><h2>${FUELS[fuel]}</h2><span class="sub">${span >= 6 ? say("die letschde 7 Täg", "letzte 7 Tage") : say("bis etz gsammelt", "bisher gesammelt")}</span></div>
       <div class="stats">
         <div class="card stat"><span class="eyebrow">Ø Preis hier</span><span class="v">${eur(avg)}</span>${pill(avg - regMean, `${ct(avg - regMean)} ggü. Ø`)}</div>
-        <div class="card stat"><span class="eyebrow">Tiefstpreis</span><span class="v">${eurX(lo)}</span><span class="sub">${esc(fmtTime(new Date(loAt)))}</span></div>
-        <div class="card stat"><span class="eyebrow">Teuerster Preis</span><span class="v">${eurX(hi)}</span><span class="sub">${hi - lo < 0.0005 ? "Preis unverändert" : "Spanne " + ct(hi - lo).replace("+", "")}</span></div>
+        <div class="card stat"><span class="eyebrow">Tiefstpreis</span><span class="v">${price(lo)}</span><span class="sub">${esc(fmtTime(new Date(loAt)))}</span></div>
+        <div class="card stat"><span class="eyebrow">Teuerster Preis</span><span class="v">${price(hi)}</span><span class="sub">${hi - lo < 0.0005 ? "Preis unverändert" : "Spanne " + ct(hi - lo).replace("+", "")}</span></div>
         <div class="card stat"><span class="eyebrow">Günstigste Zeit</span><span class="v">${bestH != null && Object.keys(days).length > 1 ? `${bestH}–${bestH + 1} Uhr` : "–"}</span><span class="sub">${nChg} Preisänderungen</span></div>
       </div>
-      <div class="card chartcard"><div class="t">Preisverlauf</div><div class="s">${esc(s.brand)} im Vergleich zum Ø im Umkreis</div>
+      <div class="card chartcard"><div class="t">Preisverlauf<span class="tv">${say("zletscht", "zuletzt")} ${eurX(pts.at(-1)[1])}</span></div><div class="s">${esc(s.brand)} im Vergleich zum Ø im Umkreis</div>
         ${lineChart([{ name: s.brand, pts, exact: true }, { name: "Ø Umkreis", cls: "ref", pts: regPts }, { name: "Prognose", cls: "proj", pts: fcPts, band: fcBand }])}
         <div class="legend"><span><i class="k"></i>${esc(s.brand)}</span><span><i class="k ref"></i>Ø Umkreis</span>${fcPts.length ? `<span><i class="k proj"></i>Prognose 24 h</span>` : ""}</div>
         ${fcBest ? `<div class="facts"><div>${say("Prognose: am billigschde voraussichtlich geg", "Prognose: am günstigsten voraussichtlich gegen")} <b>${hm(new Date(fcBest[0]))} Uhr</b> (≈ ${eurA(fcBest[1])}, ±${fmtNum(fcErr(fcData, fcBest[0]) * 100, 1)} ct).</div></div>` : ""}
-        ${tbl(["Tag", "Ø", "Tief", "Hoch"], dailyRows(pts))}</div>`;
+        ${tbl(["Tag", "Ø", "Tief", "Hoch"], dailyRows(pts, true))}</div>`;
     if (Object.keys(days).length > 1)
       h += `<div class="card chartcard"><div class="t">Preis nach Uhrzeit</div><div class="s">${say("Abweichung vom Tagesschnitt dieser Tankstelle", "Abweichung vom Tagesmittel dieser Tankstelle")}</div>
         ${devBars(hourAvg, bestH)}
-        <div class="legend"><span><i class="kr" style="background:var(--lo)"></i>günstiger</span><span><i class="kr" style="background:var(--hi)"></i>teurer</span><span>▼ jetzt</span></div>
+        <div class="legend"><span><i class="kr lo"></i>günstiger</span><span><i class="kr hi"></i>teurer</span><span><i class="nw"></i>jetzt</span></div>
         ${tbl(["Uhrzeit", "Abweichung"], hours.sort((a, b) => a - b).map((hh) => [`${hh}–${hh + 1} Uhr`, ct(hourAvg[hh])]))}</div>`;
   }
   // Preisänderungen dieser Tankstelle (Preis nach der Änderung rückwärts ab dem aktuellen Preis)
@@ -572,18 +574,19 @@ async function renderDetail() {
     h += changeCard(changeStats(chg, [s.id], fuel), say("Wann dreht die Tankstell am Preis?", "Wann ändert diese Tankstelle ihre Preise?"), "Anzahl je Uhrzeit, letzte 7 Tage");
     let p = s[fuel];
     const rows = ev.slice().reverse().slice(0, 10).map((e) => {
-      const r = `<tr><td>${esc(span(e))}</td><td><span class="arw ${e.d > 0 ? "hi" : "lo"}">${e.d > 0 ? "▲" : "▼"}</span> ${ct(e.d)}</td><td>${p != null ? eurX(p) : ""}</td></tr>`;
+      const r = `<tr><td>${esc(span(e)).split(", ").map((x) => `<span class="nb">${x}</span>`).join(", ")}</td><td><span class="arw ${e.d > 0 ? "hi" : "lo"}"></span>${ct(e.d)}</td><td>${p != null ? price(p) : ""}</td></tr>`;
       if (p != null) p -= e.d;
       return r;
     }).join("");
     h += `<div class="sec"><h2>${say("Zletscht am Preis dreht", "Letzte Preisänderungen")}</h2><span class="sub">${FUELS[fuel]}</span></div><div class="card"><table class="hours chg">${rows}</table>
-      <div class="small" style="margin-top:8px">Angegeben ist der Zeitraum zwischen zwei Abrufen, in dem der Preis geändert wurde.</div></div>`;
+      <div class="small">Angegeben ist der Zeitraum zwischen zwei Abrufen, in dem der Preis geändert wurde.</div></div>`;
   }
   $("#dstats").innerHTML = h;
 }
 
 function hoursCard(s) {
   const H = s.hours;
+  if (H?.wholeDay && !H.overrides?.length) return "";   // „Geöffnet · 24 h“ steht schon oben
   let body;
   if (!H) body = `<div class="sub">${view.live ? (store.get("tk", "") ? "Öffnungszeiten werden geladen …" : "Keine Öffnungszeiten verfügbar.") : "Die Öffnungszeiten werden in den nächsten Stunden geladen."}</div>`;
   else if (H.wholeDay) body = `<div><b>Durchgehend geöffnet</b> – 24 Stunden, 7 Tage.</div>`;
@@ -594,7 +597,7 @@ function hoursCard(s) {
       const range = x.start === x.end ? "24 h" : `${x.start}–${x.end === "00:00" ? "24:00" : x.end} Uhr`;
       return `<tr class="${x.days?.includes(wd) ? "today" : ""}"><td>${esc(x.text)}</td><td>${esc(range)}</td></tr>`;
     }).join("") + `</table>`;
-    if (H.overrides?.length) body += `<div class="sub" style="margin-top:10px"><b>Abweichende Zeiten:</b><br>${H.overrides.map(esc).join("<br>")}</div>`;
+    if (H.overrides?.length) body += `<div class="sub"><b>Abweichende Zeiten:</b><br>${H.overrides.map(esc).join("<br>")}</div>`;
   }
   return `<div class="sec"><h2>${say("Wann hen se offa?", "Öffnungszeiten")}</h2></div><div class="card">${body}</div>`;
 }
@@ -661,7 +664,7 @@ function drawMarkers() {
   if (!map || !layer || !view?.stations || !document.body.contains(mapEl)) return;
   layer.clearLayers();
   const c = view.center, lv = levelFn();
-  L.circle([c.lat, c.lng], { radius: radius * 1000, color: "#f5b800", weight: 1.5, opacity: 0.9, fillColor: "#f5b800", fillOpacity: 0.05, interactive: false }).addTo(layer);
+  L.circle([c.lat, c.lng], { radius: radius * 1000, className: "rad", weight: 1.25, fillOpacity: 0.04, interactive: false }).addTo(layer);
   L.marker([c.lat, c.lng], { icon: L.divIcon({ className: "mk", html: '<div class="me"></div>', iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(layer);
   const bounds = map.getBounds().pad(0.15);
   const priced = view.stations.filter((s) => hasPrice(s)).sort((a, b) => a[fuel] - b[fuel]);
