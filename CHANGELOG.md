@@ -2,6 +2,11 @@
 
 Neueste zuerst. Die Versionsnummer der App (`?v=…`, siehe `tools/version.js`) steht in den Einstellungen unter „Anzeige-Diagnose“.
 
+## 29.12.2026 – Wochenreport: mittlere Preisänderung
+**Datensammler** (Repository tankpreise): Bei „Wann ändern sich die Preise?“ stand in allen Wochenreports „Ø +0,0 ct“ und „Ø -0,0 ct“, weil der Wert einmal zu viel durch 1000 geteilt wurde. Korrigiert und alle 58 Reports (KW 41 bis KW 52) neu geschrieben; sonst änderte sich daran nur „Höchstpreis“ zu „Teuerster Preis“ in den älteren. Neue Aktion „reports-neu“ (`rebuild --reports`) für solche Fälle. Dabei behoben: „neuaufbau“ scheiterte beim Veröffentlichen, weil dort der Git-Name fehlte.
+
+**Tests:** Datensammler 18/18 (2 neu). Werte aus den Rohdaten nachgerechnet (KW 48, Super E5, Leinfelden: Report +35,4 ct).
+
 ## 28.12.2026 – Neue Gestaltung
 Ein durchgehendes Blatt statt vieler Kästen: Schrift, Weißraum und feine Linien gliedern, der Preis steht vorn. Gold heißt nur noch „hier tippen“, Blau/Grau/Rot nur noch günstig/mittel/teuer.
 - **Preise:** Säulenpreise sehen überall gleich aus (1,82⁹ €, auch in Diagrammen und Meldungen). Das Preisniveau steht als kleine Marke am Preis (unten günstig, Mitte mittel, oben teuer; Lage und Farbe) statt als Farbrahmen am Logo. Favoriten stehen nach „Wann tanka?“. Name und Preis sitzen in allen Listen auf einer Grundlinie.
