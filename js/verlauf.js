@@ -188,13 +188,13 @@ function renderAnalysis() {
 }
 
 // ---- Wochenreport anzeigen (funktioniert auch bei privatem Repository)
-// Die Reports liegen fertig im Daten-Repo; hier bekommen auch ältere das Aussehen der App (gleiche Farben, Linien statt Kästen)
-const REPORT_CSS = `:root{--bg:#fff;--fg:#16171a;--muted:#5e6066;--card:transparent;--line:#e6e5e1;--grid:#e6e5e1;--axis:#cfcec8;--lo:#1f66c1;--hi:#c9302c;--acc:#16171a}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1012;--fg:#f2f2f0;--muted:#a0a3a9;--line:#282a2e;--grid:#282a2e;--axis:#43464c;--lo:#6aa6f2;--hi:#f08078;--acc:#f2f2f0}}
-body{font-size:15px;line-height:1.45;max-width:640px;padding:20px 20px 40px}h1{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.2;text-wrap:balance}
-h2{font-size:20px;font-weight:600;letter-spacing:-.015em;margin:0 0 10px}h3{font-size:17px;font-weight:600}.sub{font-size:13px;margin:6px 0 0}b,th{font-weight:600}
-section,.fazit{background:none;border-radius:0;box-shadow:none;border-top:1px solid var(--line);margin:22px 0 0;padding:22px 0 0}.fazit ul{padding-left:18px}.fazit li{margin:6px 0}
-.kpis{grid-template-columns:1fr 1fr;gap:16px 24px}.line{stroke:var(--fg);stroke-width:1.75}table{font-size:13px}th{color:var(--muted);font-weight:400}th,td{padding:8px 6px 8px 0}td.n,th.n{white-space:nowrap}
+// Die Reports liegen fertig im Daten-Repo; hier bekommen auch ältere das Aussehen der App (gleiche Farben und Karten)
+const REPORT_CSS = `:root{--bg:#f2f2f7;--fg:#000;--muted:#606065;--card:#fff;--line:rgba(60,60,67,.3);--grid:rgba(60,60,67,.18);--axis:rgba(60,60,67,.3);--lo:#1e6ef4;--hi:#e9152d;--acc:#000}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--fg:#fff;--muted:#a3a3aa;--card:#1c1c1e;--line:rgba(120,120,128,.6);--grid:rgba(84,84,88,.6);--axis:rgba(120,120,128,.6);--lo:#5cb8ff;--hi:#ff6165;--acc:#fff}}
+body{font-size:15px;line-height:20px;max-width:640px;padding:4px 16px 40px}h1{font-size:28px;font-weight:700;letter-spacing:0;line-height:34px;margin:0 0 4px;text-wrap:balance}
+h2{font-size:17px;font-weight:600;letter-spacing:0;line-height:22px;margin:0 0 10px}h3{font-size:15px;font-weight:600}.sub{font-size:13px;margin:6px 0 0}b,th{font-weight:600}
+section,.fazit{background:var(--card);border:0;border-radius:26px;box-shadow:none;margin:16px 0 0;padding:16px}.fazit ul{padding-left:18px}.fazit li{margin:6px 0}
+.kpis{grid-template-columns:1fr 1fr;gap:16px 24px}.line{stroke:var(--fg);stroke-width:2}table{font-size:13px}th{color:var(--muted);font-weight:400}th,td{padding:9px 6px 9px 0}td.n,th.n{white-space:nowrap}
 @media (max-width:480px){.chart{overflow:visible}.chart text{font-size:19px}}`;
 async function openReport(file) {
   try {

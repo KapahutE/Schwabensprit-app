@@ -112,7 +112,7 @@ const Karte = (() => {
     if (lg.length) h.push(`<details class="tbl"><summary>Verlauf der Eingaben</summary><table>${lg.map((l) => `<tr><td>${esc(new Date(l.at).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" }))}</td><td>${esc(l.n)}: ${esc(l.t)}</td></tr>`).join("")}</table></details>`);
     return h.join("");
   }
-  const paintDlg = () => { $("#cardBody").innerHTML = bodyHtml(); $("#btnCardClose").parentElement.hidden = !!editing; };   // im Formular nur „Abbrechen | Speichern“
+  const paintDlg = () => { $("#cardBody").innerHTML = bodyHtml(); $("#btnCardClose").hidden = !!editing; };   // im Formular nur „Abbrechen | Speichern“
   function open() { editing = null; paintDlg(); $("#dlgCard").showModal(); }
   function changed() { try { statusSet(); } catch {} Karte.onChange?.(); }
   function statusText() {

@@ -10,13 +10,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Schwabensprit">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Schwabensprit</title>
-<link rel="stylesheet" href="app.css?v=2fb875b4">
+<link rel="stylesheet" href="app.css?v=75a09dcb">
 </head>
 <body>
 <!-- Symbole: ein Satz Linien-Symbole (24er-Raster, 1,75 Strich), eingebunden über ico("name") bzw. <use href="#i-…"> -->
@@ -61,26 +61,16 @@
   <symbol id="i-brezel" viewBox="0 0 24 24"><path d="M6.75 17.75C9 16.25 11.5 13.6 13 11c1.75-3 2.1-6 4.6-6 2.3 0 3.4 2.2 3.4 4.8 0 5.2-4.5 9.7-9 9.7S3 15 3 9.8C3 7.2 4.1 5 6.4 5c2.5 0 2.85 3 4.6 6 1.5 2.6 4 5.25 6.25 6.75"/></symbol>   <!-- Bestpreis-Konfetti -->
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.75" width="10" height="18.5" rx="2.5"/><path d="M11 18.25h2"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <!-- gefüllte Fassungen für den gewählten Bereich in der Leiste unten -->
+  <symbol id="i-fuel-f" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M7 2.75A2.75 2.75 0 0 0 4.25 5.5v14.25H3.5a.75.75 0 0 0 0 1.5h12a.75.75 0 0 0 0-1.5h-.75V5.5A2.75 2.75 0 0 0 12 2.75zM7.75 6.5h3.5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1-.75-.75v-3.5a.75.75 0 0 1 .75-.75z"/><path d="M14.5 11h.75A1.75 1.75 0 0 1 17 12.75V16a1.5 1.5 0 0 0 3 0V8.75L17.25 6"/></symbol>
+  <symbol id="i-route-f" viewBox="0 0 24 24"><circle cx="6" cy="18.5" r="2.6" fill="currentColor"/><circle cx="18" cy="5.5" r="2.6" fill="currentColor"/><path stroke-width="2.25" d="M8.5 18.5h7.75a3.25 3.25 0 0 0 0-6.5h-8.5a3.25 3.25 0 0 1 0-6.5h7.75"/></symbol>
+  <symbol id="i-chart-f" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="3.25" y="12" width="4.5" height="8.75" rx="1.4"/><rect x="9.75" y="7.5" width="4.5" height="13.25" rx="1.4"/><rect x="16.25" y="3.25" width="4.5" height="17.5" rx="1.4"/></g></symbol>
+  <symbol id="i-book-f" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M7.25 2.75A2.5 2.5 0 0 0 4.75 5.25v14A2.5 2.5 0 0 0 7.25 21.75H18.5a.75.75 0 0 0 0-1.5H7.25a1 1 0 0 1 0-2H18.5a.75.75 0 0 0 .75-.75V3.5a.75.75 0 0 0-.75-.75zM9.25 7h5.5a.75.75 0 0 1 0 1.5h-5.5a.75.75 0 0 1 0-1.5zm0 3.5h3.5a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1 0-1.5z"/></symbol>
 </defs></svg>
 <div id="ptr"><div><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></div></div>
 
 <header class="top">
-  <div class="brand">
-    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
-      <defs>
-        <linearGradient id="lgGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd84d"/><stop offset=".55" stop-color="#f5b800"/><stop offset="1" stop-color="#c88700"/></linearGradient>
-    <linearGradient id="lgBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2e"/><stop offset="1" stop-color="#0b0b0c"/></linearGradient>
-      </defs>
-      <rect width="40" height="40" rx="10" fill="url(#lgBg)"/>
-      <rect x="9" y="7" width="15" height="26" rx="3" fill="url(#lgGold)"/>
-  <rect x="7.5" y="31" width="18" height="3" rx="1.5" fill="url(#lgGold)"/>
-  <rect x="11.5" y="10" width="10" height="7.5" rx="1.5" fill="#1b1300"/>
-  <path d="M18.6 11.9a2.6 2.6 0 1 0 0 3.7M13.6 13.3h3.6M13.6 14.5h3.6" fill="none" stroke="#f5b800" stroke-width=".9" stroke-linecap="round"/>
-  <path d="M24 12.5h2.5l3.5 4v11a2 2 0 0 0 4 0V18" fill="none" stroke="url(#lgGold)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16.5 21v7M13.7 25.3l2.8 2.8 2.8-2.8" fill="none" stroke="#1b1300" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-    <div class="bt"><h1 class="wordmark">Schwabensprit</h1><span class="stand" id="stand"></span></div>
-  </div>
+  <div class="bt"><h1 class="ltitle" id="pageTitle">Preise</h1><span class="stand" id="stand"></span></div>
   <div class="acts">
     <button class="iconbtn" id="btnFetch" aria-label="Jetzt neu abrufen"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button>
     <button class="iconbtn" id="btnSettings" aria-label="Einstellungen"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button>
@@ -103,10 +93,10 @@
 <main id="main"><div class="skel" style="height:300px"></div><div class="skel" style="height:120px"></div><div class="skel" style="height:320px"></div></main>
 
 <nav class="tabbar" id="tabbar" aria-label="Bereiche"><div class="in">
-  <button data-tab="preise"><svg class="i" aria-hidden="true"><use href="#i-fuel"/></svg>Preise</button>
-  <button data-tab="route"><svg class="i" aria-hidden="true"><use href="#i-route"/></svg>Route</button>
-  <button data-tab="verlauf"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Verlauf</button>
-  <button data-tab="tankbuch"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="tbname">Tankbuch</span></button>
+  <button data-tab="preise"><svg class="i" aria-hidden="true"><use href="#i-fuel"/></svg><svg class="i fi" aria-hidden="true"><use href="#i-fuel-f"/></svg>Preise</button>
+  <button data-tab="route"><svg class="i" aria-hidden="true"><use href="#i-route"/></svg><svg class="i fi" aria-hidden="true"><use href="#i-route-f"/></svg>Route</button>
+  <button data-tab="verlauf"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><svg class="i fi" aria-hidden="true"><use href="#i-chart-f"/></svg>Verlauf</button>
+  <button data-tab="tankbuch"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><svg class="i fi" aria-hidden="true"><use href="#i-book-f"/></svg><span class="tbname">Tankbuch</span></button>
 </div></nav>
 
 <div id="detail" role="region" aria-label="Details zur Tankstelle" aria-hidden="true"><div class="wrap" id="detailBody"></div></div>
@@ -114,7 +104,7 @@
 <input type="file" id="tbImport" accept="application/json,.json" hidden>
 <dialog id="dlgTb">
   <form method="dialog" class="inner" id="tbForm">
-    <h3 id="tbTitle" tabindex="-1" autofocus>Tankung erfassen</h3>
+    <div class="shead"><button class="rbtn" id="btnTbCancel" type="button" aria-label="Abbrechen"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button><h3 id="tbTitle" tabindex="-1" autofocus>Tankung erfassen</h3><button class="rbtn prom" id="btnTbSave" type="button" aria-label="Speichern"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button></div>
     <img id="tbImg" alt="Tankbeleg" hidden>
     <div id="tbOcr"></div>
     <div class="two-in">
@@ -138,37 +128,31 @@
     <label for="tbNote">Notiz <span class="small">(optional)</span></label>
     <input id="tbNote" type="text" placeholder="z. B. Urlaubsfahrt">
     <button class="btn quiet block" id="btnTbDel" type="button" hidden>Tankung löschen</button>
-    <div class="actions bar">
-      <button class="btn secondary" id="btnTbCancel" type="button">Abbrechen</button>
-      <button class="btn" id="btnTbSave" type="button">Speichern</button>
-    </div>
   </form>
 </dialog>
 <div id="congrats" class="congrats" hidden><div id="cgConfetti"></div><div class="box"><div class="big"><svg class="i" aria-hidden="true"><use href="#i-award"/></svg></div><h3 id="cgTitle"></h3><p id="cgText"></p>
   <div class="actions"><button class="btn block" type="button">Merci!</button></div></div></div>
 
-<div id="report"><div class="bar"><button class="back" id="btnRepBack"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Zurück</button></div><iframe id="repFrame" title="Wochenreport" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+<div id="report"><div class="bar"><button class="rbtn" id="btnRepBack" aria-label="Zurück"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button></div><iframe id="repFrame" title="Wochenreport" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe></div>
 
 <dialog id="dlgCard">
   <div class="inner">
-    <h3 tabindex="-1" autofocus>Meine Ladekarte</h3>
+    <div class="shead"><span></span><h3 tabindex="-1" autofocus>Meine Ladekarte</h3><button class="rbtn prom" id="btnCardClose" type="button" aria-label="Fertig"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button></div>
     <div id="cardBody"></div>
-    <div class="actions bar"><button class="btn secondary block" id="btnCardClose" type="button">Fertig</button></div>
   </div>
 </dialog>
 
 <dialog id="dlgFav">
   <div class="inner">
-    <h3 id="favTitle" tabindex="-1" autofocus>Meine Tankstellen</h3>
+    <div class="shead"><span></span><h3 id="favTitle" tabindex="-1" autofocus>Meine Tankstellen</h3><button class="rbtn prom" id="btnFavClose" type="button" aria-label="Fertig"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button></div>
     <p class="small" id="favHint"></p>
     <div id="favList"></div>
-    <div class="actions bar"><button class="btn secondary block" id="btnFavClose" type="button">Fertig</button></div>
   </div>
 </dialog>
 
 <dialog id="dlgRt">
   <div class="inner">
-    <h3 id="rtDlgTitle" tabindex="-1" autofocus>Ziel wählen</h3>
+    <div class="shead"><button class="rbtn" id="btnRtClose" type="button" aria-label="Abbrechen"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button><h3 id="rtDlgTitle" tabindex="-1" autofocus>Ziel wählen</h3><span></span></div>
     <div id="rtDlgBody"></div>
     <form class="search" id="rtSearch">
       <input id="rtQ" type="search" placeholder="Ort, Adresse oder PLZ" autocomplete="off" enterkeyhint="search" aria-label="Ort, Adresse oder PLZ suchen, auch im Ausland">
@@ -176,22 +160,20 @@
     </form>
     <div class="optgroup" id="rtHits"></div>
     <p class="small hintline">Auch im Ausland.</p>
-    <div class="actions bar"><button class="btn secondary block" id="btnRtClose" type="button">Abbrechen</button></div>
   </div>
 </dialog>
 
 <dialog id="dlgLevel">
   <div class="inner">
-    <h3 id="lvlTitle" tabindex="-1" autofocus>Tankfüllstand</h3>
+    <div class="shead"><button class="rbtn" id="btnLevelClose" type="button" aria-label="Abbrechen"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button><h3 id="lvlTitle" tabindex="-1" autofocus>Tankfüllstand</h3><span></span></div>
     <p class="small" id="lvlHint"></p>
     <div class="optgroup" id="lvlOpts"></div>
-    <div class="actions bar"><button class="btn secondary block" type="button" id="btnLevelClose">Abbrechen</button></div>
   </div>
 </dialog>
 
 <dialog id="dlgLoc">
   <div class="inner">
-    <h3 tabindex="-1" autofocus>Ort &amp; Radius</h3>
+    <div class="shead"><span></span><h3 tabindex="-1" autofocus>Ort &amp; Radius</h3><button class="rbtn prom" id="btnLocDone" type="button" aria-label="Fertig"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button></div>
     <p class="small" id="locHint" hidden>Wo möchtest du tanken? Nimm deinen Standort oder gib eine Adresse ein. Mit „Als Regeladresse merken“ startet die App künftig dort.</p>
     <div class="grouplabel">Standort</div>
     <div class="optgroup">
@@ -211,13 +193,12 @@
     <div class="grouplabel">Radius (1–25 km)</div>
     <div class="radius"><input type="range" id="inRadius" aria-label="Umkreis in Kilometern" min="1" max="25" step="1"><b id="radiusVal"></b></div>
     <p class="small" id="radiusHint"></p>
-    <div class="actions bar"><button class="btn block" id="btnLocDone" type="button">Fertig</button></div>
   </div>
 </dialog>
 
 <dialog id="dlg">
   <form method="dialog" class="inner">
-    <h3 tabindex="-1" autofocus>Einstellungen</h3>
+    <div class="shead"><button class="rbtn" id="btnDlgCancel" type="button" aria-label="Abbrechen"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button><h3 tabindex="-1" autofocus>Einstellungen</h3><button class="rbtn prom" value="save" aria-label="Speichern"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></button></div>
 
     <h4 class="grp">Mein Auto</h4>
     <div class="setlist">
@@ -296,26 +277,22 @@
       </ul>
       <button class="btn secondary block" id="btnGeoClear" type="button">Ortsdaten löschen</button>
     </details>
-    <div class="actions bar">
-      <button class="btn secondary" type="button" id="btnDlgCancel">Abbrechen</button>
-      <button class="btn" value="save">Speichern</button>
-    </div>
   </form>
 </dialog>
 
 <div id="instBar" hidden><span>Als App installieren – startet schneller, auch ohne Netz</span><button class="btn secondary" id="btnInstBar" type="button">Installieren</button><button id="btnInstNo" type="button" aria-label="Hinweis schließen"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 <div class="toast" id="toast"></div>
 
-<script src="js/grund.js?v=2fb875b4"></script>
-<script src="js/fuellstand.js?v=2fb875b4"></script>
-<script src="js/regel.js?v=2fb875b4"></script>
-<script src="js/preise.js?v=2fb875b4"></script>
-<script src="js/verlauf.js?v=2fb875b4"></script>
-<script src="js/belegleser.js?v=2fb875b4"></script>
-<script src="js/routegeo.js?v=2fb875b4"></script>
-<script src="js/route.js?v=2fb875b4"></script>
-<script src="js/ladekarte.js?v=2fb875b4"></script>
-<script src="js/strom.js?v=2fb875b4"></script>
-<script src="js/tankbuch.js?v=2fb875b4"></script>
+<script src="js/grund.js?v=75a09dcb"></script>
+<script src="js/fuellstand.js?v=75a09dcb"></script>
+<script src="js/regel.js?v=75a09dcb"></script>
+<script src="js/preise.js?v=75a09dcb"></script>
+<script src="js/verlauf.js?v=75a09dcb"></script>
+<script src="js/belegleser.js?v=75a09dcb"></script>
+<script src="js/routegeo.js?v=75a09dcb"></script>
+<script src="js/route.js?v=75a09dcb"></script>
+<script src="js/ladekarte.js?v=75a09dcb"></script>
+<script src="js/strom.js?v=75a09dcb"></script>
+<script src="js/tankbuch.js?v=75a09dcb"></script>
 </body>
 </html>

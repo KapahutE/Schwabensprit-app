@@ -531,6 +531,7 @@ function setTab(t, fromPop) {
 // ---- Darstellung
 function render() {
   document.body.dataset.tab = tab;
+  $("#pageTitle").textContent = { preise: "Preise", route: "Route", verlauf: "Verlauf", tankbuch: TB_NAME() }[tab];
   if (typeof renderLevelChip === "function") renderLevelChip();   // Tank bzw. Akku folgt der gewählten Art
   document.querySelectorAll(".tbname").forEach((e) => { e.textContent = TB_NAME(); });
   document.querySelectorAll("#tabbar button").forEach((b) => {

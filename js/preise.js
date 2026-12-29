@@ -503,10 +503,10 @@ async function renderDetail() {
   const all = view.stations.filter((x) => hasPrice(x));
   const diffNow = hasPrice(s) ? s[fuel] - mean(all.map((x) => x[fuel])) : null;
   $("#detailBody").innerHTML = `
-    <button class="back" id="btnBack">${ico("left")}Zurück</button>
+    <div class="dnav"><button class="rbtn" id="btnBack" aria-label="Zurück">${ico("left")}</button>
+      <button class="rbtn favbtn${isFav(s.id) ? " on" : ""}" data-favtoggle="${esc(s.id)}" aria-label="${isFav(s.id) ? "Favorit entfernen" : "Als Favorit merken"}" aria-pressed="${isFav(s.id)}">${ico("star", isFav(s.id) ? "f" : "")}</button></div>
     <div class="dhead">${badge(s, levelFn()(s), "xl")}
-      <div style="min-width:0"><h1>${esc(s.brand)}</h1><div class="sub">${esc(s.street)}, ${esc(s.place)}</div></div>
-      <button class="favbtn${isFav(s.id) ? " on" : ""}" data-favtoggle="${esc(s.id)}" aria-label="${isFav(s.id) ? "Favorit entfernen" : "Als Favorit merken"}" aria-pressed="${isFav(s.id)}">${ico("star", isFav(s.id) ? "f" : "")}</button></div>
+      <div style="min-width:0"><h1>${esc(s.brand)}</h1><div class="sub">${esc(s.street)}, ${esc(s.place)}</div></div></div>
     <div class="pills">
       <span class="pill plain">${ico("clock")}<span>${stt.open ? "Geöffnet" : "Geschlossen"}${stt.text ? " · " + esc(stt.text.replace(/^geöffnet | geöffnet$/, "")) : ""}</span></span>
       ${s.dist != null ? `<span class="pill plain">${ico("pin")}<span>${km(s.dist)}</span></span>` : ""}

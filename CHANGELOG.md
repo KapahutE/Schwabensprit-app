@@ -2,6 +2,19 @@
 
 Neueste zuerst. Die Versionsnummer der App (`?v=…`, siehe `tools/version.js`) steht in den Einstellungen unter „Anzeige-Diagnose“.
 
+## 29.12.2026 – Gestaltung nach Apples Richtlinien
+Die App folgt jetzt den Mustern von iOS (Human Interface Guidelines). Funktionen, Texte und Rechenwege sind unverändert; Gold heißt weiter „hier tippen“, Blau/Grau/Rot günstig/mittel/teuer.
+- **Aufbau:** grauer Grund mit weißen, runden Karten (dunkel: Schwarz mit Dunkelgrau), Überschriften stehen über den Karten, Trennlinien beginnen erst am Text.
+- **Kopf:** großer Titel der Ansicht (Preise, Route, Verlauf, Spritbüchle) statt Logo und Schriftzug, wie es die Richtlinien empfehlen; Aktualisieren und Einstellungen als eine Gruppe rechts. Der Name steht weiter in der Fußzeile und unter dem App-Symbol.
+- **Leiste unten:** schwebende Kapsel mit gefülltem Symbol für die gewählte Ansicht. Bewusst deckend und ohne Weichzeichner („Liquid Glass“), weil WebKit solche festen Leisten beim Scrollen versetzt.
+- **Auswahl:** Sorte, Liste/Karte und Sortierung als Umschalter mit weißem Feld, Schalter grün wie in den iPhone-Einstellungen.
+- **Dialoge:** Blatt mit Greifer, Titel in der Mitte, Abbrechen (✕) links, Speichern bzw. Fertig (✓) rechts, beide bleiben beim Scrollen sichtbar.
+- **Details:** Zurück und Favorit als runde Knöpfe oben, bleiben beim Scrollen stehen; Sorten und Kennzahlen als Kacheln.
+- **Farben:** Apples Systemfarben, wo nötig für kleine Schrift abgedunkelt (Kontrast mindestens 4,5:1). „Kontrast erhöhen“ und „Transparenz reduzieren“ werden beachtet.
+- **Wochenreport** im selben Aussehen (`REPORT_CSS` in `js/verlauf.js`). „Werte als Tabelle“ im Spritbüchle steht jetzt in der Karte „Kosten je Monat“.
+
+**Tests:** ESLint ohne Befund, Unit 139/139, Strecke 24/24, Browser iPhone 109/109, Android 110/110, Bangkok 109/109. Keine Prüfung geändert.
+
 ## 29.12.2026 – Wochenreport: mittlere Preisänderung
 **Datensammler** (Repository tankpreise): Bei „Wann ändern sich die Preise?“ stand in allen Wochenreports „Ø +0,0 ct“ und „Ø -0,0 ct“, weil der Wert einmal zu viel durch 1000 geteilt wurde. Korrigiert und alle 58 Reports (KW 41 bis KW 52) neu geschrieben; sonst änderte sich daran nur „Höchstpreis“ zu „Teuerster Preis“ in den älteren. Neue Aktion „reports-neu“ (`rebuild --reports`) für solche Fälle. Dabei behoben: „neuaufbau“ scheiterte beim Veröffentlichen, weil dort der Git-Name fehlte.
 

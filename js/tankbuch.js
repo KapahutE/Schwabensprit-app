@@ -151,7 +151,7 @@ function tbStats(list) {
 }
 let tbYear = null;
 // Monatskosten als schmale Balken (Jan–Dez), Wert über dem Balken
-function monthBars(list, year) {
+function monthBars(list, year, table = "") {
   const m = Array(12).fill(0);
   for (const e of list) m[+e.date.slice(5, 7) - 1] += e.total || 0;
   const max = Math.max(...m, 1), W = 350, H = 128, bw = W / 12;
@@ -161,7 +161,7 @@ function monthBars(list, year) {
       <text x="${(x + bw * 0.3).toFixed(1)}" y="${(y - 3).toFixed(1)}" text-anchor="middle" class="tbval">${Math.round(v)}</text>` : ""}
       <text x="${(i * bw + bw / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle">${"JFMAMJJASOND"[i]}</text>`;
   }).join("");
-  return `<div class="card chartcard"><div class="t">Kosten je Monat</div><div class="s">${year} · in €</div><svg viewBox="0 0 ${W} ${H}" class="tbchart" role="img" aria-label="Tankkosten je Monat ${year}">${bars}</svg></div>`;
+  return `<div class="card chartcard"><div class="t">Kosten je Monat</div><div class="s">${year} · in €</div><svg viewBox="0 0 ${W} ${H}" class="tbchart" role="img" aria-label="Tankkosten je Monat ${year}">${bars}</svg>${table}</div>`;
 }
 function renderTankbuch() {
   const el = $("#tbBody");
@@ -183,7 +183,6 @@ function renderTankbuch() {
       <div class="p"><b>${eur2(e.total || 0)}</b>${tag}</div></button>`;
   }).join("");
   el.innerHTML = `
-    <h1 class="tbh">${TB_NAME()}</h1>
     <p class="small">Verglichen wird mit dem günstigsten Preis zur Tankzeit rund um <b>${esc(hb ? ortName(placeLabel(hb)) : "–")}</b> (${hb ? fmtNum(hb.radius_km, 0) : "–"}\u00a0km).</p>
     <div class="row two">
       <button class="btn" id="btnTbScan">${ico("camera")}${say("Beleg scanna", "Beleg scannen")}</button>
@@ -199,10 +198,9 @@ function renderTankbuch() {
       <div class="card stat"><span class="eyebrow">Bestpreis</span><span class="v">${st.cmpN ? `${st.best} von ${st.cmpN}` : "–"}</span><span class="sub">Tankungen zum günstigsten Preis</span></div>
       <div class="card stat"><span class="eyebrow">Verbrauch</span><span class="v">${st.cons ? fmtNum(st.cons, 1) + " l" : "–"}</span><span class="sub">${st.cons ? `je 100 km · ${eur2(st.per100)}/100 km` : "Kilometerstand eintragen"}</span></div>
     </div>
-    ${monthBars(list, year)}
-    ${tbl(["Monat", "Liter", "Kosten", "Ø €/l"], Object.keys(months).filter((k) => k.startsWith(year)).sort().reverse().map((k) => {
+    ${monthBars(list, year, tbl(["Monat", "Liter", "Kosten", "Ø €/l"], Object.keys(months).filter((k) => k.startsWith(year)).sort().reverse().map((k) => {
       const s = tbStats(months[k]); return [`${k.slice(5)}/${k.slice(0, 4)}`, fmtNum(s.liters, 1), eur2(s.cost), s.ppl ? eur(s.ppl) : "–"];
-    }))}
+    })))}
     <div class="sec"><h2>${say("Älle Tankunga", "Alle Tankungen")}</h2><span class="sub">${year}</span></div><div class="list">${rows}</div>`
     : tbErr ? `<div class="card notice warnbox"><span class="ic">${ico("warn")}</span><div><b>${TB_NAME()} konnte nicht geöffnet werden</b><br>${esc(tbErr.message || String(tbErr))} – die Einträge sind nicht verloren. Bitte die App neu starten.</div></div>`
     : `<div class="card empty">${ico("book", "bigic")}<b>${say("No nix eitrage", "Noch keine Einträge")}</b><p>${say("Fotografier dein nächschda Tankbeleg – d'App liest Sorte, Menge ond Preis aus ond sagt dir, ob's dr Bestpreis war.", "Fotografiere deinen nächsten Tankbeleg – die App liest Sorte, Menge und Preis aus und sagt dir, ob es der Bestpreis war.")}</p></div>`}
